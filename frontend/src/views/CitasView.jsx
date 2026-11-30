@@ -174,7 +174,7 @@ export const CitasView = ({ onNavigate, onShowToast, currentRole = 'RECEPCION' }
             <table className="responsive-table w-full text-left text-sm">
               <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold text-xs">
                 <tr>
-                  <th className="py-3.5 px-6">ID & Horario</th>
+                  <th className="py-3.5 px-6">Fecha y hora</th>
                   <th className="py-3.5 px-6">Paciente</th>
                   <th className="py-3.5 px-6">Médico & Especialidad</th>
                   <th className="py-3.5 px-6">Motivo</th>
@@ -188,12 +188,14 @@ export const CitasView = ({ onNavigate, onShowToast, currentRole = 'RECEPCION' }
 
                   return (
                     <tr key={c.id} className="hover:bg-slate-50/60 transition-colors">
-                      {/* ID y Horario */}
-                      <td data-label="Horario" className="py-4 px-6 whitespace-nowrap">
-                        <div className="font-bold text-slate-900">#{c.id}</div>
+                      {/* Fecha y hora de atención */}
+                      <td data-label="Fecha y hora" className="py-4 px-6 whitespace-nowrap">
+                        <time dateTime={c.fecha} className="block font-semibold text-slate-900">
+                          {c.fecha.split('-').reverse().join('/')}
+                        </time>
                         <div className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
                           <Clock size={13} />
-                          {c.fecha} • {c.hora.substring(0, 5)}
+                          <time dateTime={`${c.fecha}T${c.hora}`}>{c.hora.substring(0, 5)}</time>
                         </div>
                       </td>
 
