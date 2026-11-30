@@ -17,7 +17,7 @@ export function Navbar({ currentTab, onSelectTab, user, onLogout }) {
       <div className="account-actions">
         <div className="hidden sm:block text-right"><span className="block text-sm font-semibold text-slate-800">{user.name}</span><span className="block text-xs text-slate-500">{role.nombre}</span></div>
         {user.role === 'ADMIN' && <a href={`${import.meta.env.BASE_URL}admin/`} target="_blank" rel="noreferrer" className="icon-button hidden sm:flex" aria-label="Abrir administración Django"><ArrowSquareOut size={19} /></a>}
-        <button type="button" onClick={onLogout} className="icon-button" aria-label="Cerrar sesión" title="Cerrar sesión"><SignOut size={20} /></button>
+        <button type="button" onClick={onLogout} className="icon-button logout-button" aria-label="Cerrar sesión" title="Cerrar sesión"><SignOut size={20} /></button>
       </div>
     </div>
   </header>;
