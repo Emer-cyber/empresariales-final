@@ -1,0 +1,117 @@
+import axios from 'axios';
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/v1';
+
+const apiClient = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  timeout: 10000,
+});
+
+// Helper para extraer mensajes de error limpios del backend DRF
+export const extractErrorMessage = (error) => {
+  if (!error.response) {
+    return 'No se pudo conectar con el servidor backend (Django). Verifique que el servicio esté ejecutándose.';
+  }
+  const data = error.response.data;
+  if (typeof data === 'string') return data;
+  if (data.error) return data.error;
+  if (data.detail) return data.detail;
+  if (data.non_field_errors) return data.non_field_errors.join(' ');
+  
+  // Extraer el primer error por campo
+  const firstKey = Object.keys(data)[0];
+  if (firstKey) {
+    const val = data[firstKey];
+    return Array.isArray(val) ? `${firstKey}: ${val.join(' ')}` : `${firstKey}: ${val}`;
+  }
+  return 'Ocurrió un error inesperado al procesar la solicitud.';
+};
+
+export const api = {
+  // Dashboard
+  getDashboardStats: async () => {
+    const response = await apiClient.get('/dashboard/stats/');
+    return response.data;
+  },
+
+  // Especialidades
+  getEspecialidades: async () => {
+    const response = await apiClient.get('/especialidades/?activa=true');
+    return response.data;
+  },
+
+  // Médicos
+  getMedicos: async (especialidadId = null) => {
+    const url = especialidadId ? `/medicos/?especialidad=${especialidadId}&activo=true` : '/medicos/?activo=true';
+    const response = await apiClient.get(url);
+    return response.data;
+  },
+
+  getTurnosDisponibles: async (medicoId, fecha) => {
+    const response = await apiClient.get(`/medicos/${medicoId}/turnos-disponibles/?fecha=${fecha}`);
+    return response.data;
+  },
+
+  // Pacientes
+  getPacientes: async (search = '') => {
+    const url = search ? `/pacientes/?search=${encodeURIComponent(search)}` : '/pacientes/';
+    const response = await apiClient.get(url);
+    return response.data;
+  },
+
+  crearPaciente: async (pacienteData) => {
+    const response = await apiClient.post('/pacientes/', pacienteData);
+    return response.data;
+  },
+
+  getHistorialClinico: async (pacienteId) => {
+    const response = await apiClient.get(`/pacientes/${pacienteId}/historial-clinico/`);
+    return response.data;
+  },
+
+  // Citas Médicas
+  getCitas: async (filters = {}) => {
+    const params = new URLSearchParams();
+    if (filters.estado) params.append('estado', filters.estado);
+    if (filters.fecha) params.append('fecha', filters.fecha);
+    if (filters.medico) params.append('medico', filters.medico);
+    if (filters.search) params.append('search', filters.search);
+
+    const queryString = params.toString();
+    const url = queryString ? `/citas/?${queryString}` : '/citas/';
+    const response = await apiClient.get(url);
+    return response.data;
+  },
+
+  crearCita: async (citaData) => {
+    const response = await apiClient.post('/citas/', citaData);
+    return response.data;
+  },
+
+  cambiarEstadoCita: async (citaId, nuevoEstado) => {
+    const response = await apiClient.post(`/citas/${citaId}/cambiar-estado/`, { estado: nuevoEstado });
+    return response.data;
+  },
+
+  registrarAtencion: async (citaId, atencionData) => {
+    const response = await apiClient.post(`/citas/${citaId}/registrar-atencion/`, atencionData);
+    return response.data;
+  },
+
+  // Medicamentos
+  getMedicamentos: async (search = '') => {
+    const url = search ? `/medicamentos/?search=${encodeURIComponent(search)}` : '/medicamentos/';
+    const response = await apiClient.get(url);
+    return response.data;
+  },
+
+  crearMedicamento: async (medicamentoData) => {
+    const response = await apiClient.post('/medicamentos/', medicamentoData);
+    return response.data;
+  },
+};
+
+export default api;

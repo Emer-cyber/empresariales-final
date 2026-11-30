@@ -1,0 +1,215 @@
+# MediSync — Sistema de Gestión Clínica, Citas Médicas y Prescripción Farmacológica
+
+> **Proyecto Final Integrador — Desarrollo de Aplicaciones Empresariales (DAE)**  
+> **Arquitectura Desacoplada:** Backend Django REST Framework (DRF) + Frontend ReactJS SPA (Vite + Tailwind CSS).  
+> **Sede:** Arequipa | **Año:** 2026  
+
+---
+
+## 📋 Descripción del Proyecto
+**MediSync** es una plataforma web empresarial integral diseñada para optimizar los procesos de reserva de citas médicas, asignación de turnos por especialidad, gestión de historias clínicas y prescripción de recetas farmacológicas en policlínicos y centros médicos.
+
+Desarrollado bajo una **arquitectura cliente-servidor desacoplada**, el backend expone una API RESTful robusta y segura construida sobre **Django 6** y **Django REST Framework**, mientras que el frontend ofrece una interfaz de usuario interactiva (SPA) moderna, responsiva y accesible implementada en **React 19**, estilizada bajo principios de diseño editorial y profesional (*TasteSkill*).
+
+---
+
+## 🏛️ Arquitectura del Sistema
+
+```mermaid
+flowchart TD
+    subgraph Cliente ["Cliente Web (Frontend SPA)"]
+        UI["React 19 + Vite"]
+        HOOKS["Hooks: useState, useEffect"]
+        LSU["Lifting State Up (Pickers ➔ AgendarCitaView)"]
+        AXIOS["Cliente Axios (3 Estados: Loading, Success, Error)"]
+    end
+
+    subgraph Servidor ["Servidor Backend (Django REST Framework)"]
+        CORS["Middleware CORS (django-cors-headers)"]
+        ROUTER["DefaultRouter / URLs"]
+        VIEWSETS["ModelViewSets + @action Custom"]
+        SERIALIZERS["ModelSerializers + Validaciones de Negocio"]
+        ORM["Django ORM (Relaciones 1:1, 1:N, N:M through)"]
+    end
+
+    subgraph Persistencia ["Base de Datos"]
+        DB[("SQLite3 / PostgreSQL")]
+    end
+
+    UI --> HOOKS --> LSU --> AXIOS
+    AXIOS <-->|HTTP / JSON (200, 201, 400, 404)| CORS
+    CORS --> ROUTER --> VIEWSETS --> SERIALIZERS --> ORM --> DB
+```
+
+---
+
+## 🛠️ Stack Tecnológico
+
+### Backend (Servidor de Aplicaciones)
+* **Lenguaje:** Python 3.13+
+* **Framework Web:** Django 6.1+
+* **API REST:** Django REST Framework (DRF) 3.18+
+* **Manejo de CORS:** `django-cors-headers`
+* **Filtros Avanzados:** `django-filter`
+* **Persistencia:** SQLite 3 (desarrollo local / compatible con PostgreSQL para producción)
+
+### Frontend (Cliente Web SPA)
+* **Biblioteca:** React 19
+* **Empaquetador & DevServer:** Vite 8+
+* **Estilos & UI:** Tailwind CSS v4 con paleta sobria (*Emerald / Slate / Zinc*)
+* **Iconografía:** `@phosphor-icons/react`
+* **Cliente HTTP:** Axios 1.13+
+* **Diseño UI/UX:** Directivas de *TasteSkill* (cero gradientes cliché, skeletons reales de carga, retroalimentación táctil `:active`, validaciones *inline* accesibles).
+
+---
+
+## 🚀 Guía de Instalación y Ejecución Paso a Paso
+
+### 1. Clonar el repositorio
+```bash
+git clone <URL_DEL_REPOSITORIO>
+cd Empresariales-Final
+```
+
+---
+
+### 2. Puesta en Marcha del Backend (Django)
+
+1. Abrir una terminal en la raíz del proyecto e ingresar a la carpeta `backend`:
+   ```bash
+   cd backend
+   ```
+2. Activar el entorno virtual existente o crear uno nuevo:
+   * **Windows (PowerShell):**
+     ```powershell
+     .\venv\Scripts\Activate.ps1
+     ```
+   * **Linux / macOS:**
+     ```bash
+     source venv/bin/activate
+     ```
+3. *(Opcional)* Si recrea el entorno, instalar dependencias:
+   ```bash
+   pip install django djangorestframework django-cors-headers django-filter
+   ```
+4. Aplicar las migraciones a la base de datos:
+   ```bash
+   python manage.py migrate
+   ```
+5. Poblar la base de datos con datos de prueba realistas (médicos, especialidades, pacientes y citas):
+   ```bash
+   python manage.py seed_data
+   ```
+6. Ejecutar los tests unitarios automatizados para verificar integridad:
+   ```bash
+   python manage.py test clinica
+   ```
+7. Iniciar el servidor de desarrollo en el puerto 8000:
+   ```bash
+   python manage.py runserver 8000
+   ```
+   * *La API estará disponible en:* `http://127.0.0.1:8000/api/v1/`
+   * *El panel de administración estará en:* `http://127.0.0.1:8000/admin/`
+
+#### 🔑 Credenciales por Defecto del Sistema
+* **Superusuario / Administrador de Django:**
+  * **Usuario:** `admin`
+  * **Contraseña:** `admin123`
+* **Médicos de prueba:**
+  * **Usuarios:** `carlos.mendoza`, `sofia.valdivia`, `javier.alvarez`, `elena.quispe`, `mateo.delgado`
+  * **Contraseña común:** `medico123`
+
+---
+
+### 3. Puesta en Marcha del Frontend (React + Vite)
+
+1. Abrir una segunda terminal e ingresar a la carpeta `frontend`:
+   ```bash
+   cd frontend
+   ```
+2. Instalar dependencias de Node.js (si es primera vez):
+   ```bash
+   npm install
+   ```
+3. Iniciar el servidor de desarrollo de Vite:
+   ```bash
+   npm run dev
+   ```
+4. Abrir en el navegador:
+   ```
+   http://localhost:5173/
+   ```
+
+---
+
+## 📊 Endpoints Principales de la API REST
+
+| Verbo HTTP | Endpoint | Descripción | Códigos HTTP |
+| :--- | :--- | :--- | :---: |
+| `GET` | `/api/v1/dashboard/stats/` | Métricas y agregaciones en vivo para el Dashboard | `200` |
+| `GET`, `POST` | `/api/v1/especialidades/` | Listar catálogo y registrar nueva especialidad | `200`, `201`, `400` |
+| `GET` | `/api/v1/medicos/` | Listar médicos con filtros por especialidad y estado | `200` |
+| `GET` | `/api/v1/medicos/{id}/turnos-disponibles/?fecha=YYYY-MM-DD` | Consulta de bloques libres y ocupados por médico | `200`, `400` |
+| `GET`, `POST` | `/api/v1/pacientes/` | Listar pacientes con búsqueda por DNI/nombre y registro | `200`, `201`, `400` |
+| `GET` | `/api/v1/pacientes/{id}/historial-clinico/` | Línea de tiempo completa de atenciones y recetas | `200`, `404` |
+| `GET`, `POST` | `/api/v1/citas/` | Listado general filtrable y reserva de nueva cita | `200`, `201`, `400` |
+| `POST` | `/api/v1/citas/{id}/cambiar-estado/` | Acción para transicionar estado (`CONFIRMADA`, `CANCELADA`) | `200`, `400` |
+| `POST` | `/api/v1/citas/{id}/registrar-atencion/` | Transacción atómica: diagnóstico, receta y detalle fármacos | `201`, `400` |
+| `GET`, `POST` | `/api/v1/medicamentos/` | Catálogo de farmacia con control de stock | `200`, `201`, `400` |
+
+---
+
+## 📁 Estructura del Repositorio
+
+```
+Empresariales-Final/
+├── backend/
+│   ├── manage.py
+│   ├── medisync_backend/
+│   │   ├── settings.py          # Configuración, CORS, REST_FRAMEWORK
+│   │   ├── urls.py              # Rutas principales y admin
+│   │   └── wsgi.py
+│   └── clinica/
+│       ├── models.py            # Modelos ORM: 1:1, 1:N, N:M through
+│       ├── serializers.py       # Serializadores DRF y validaciones
+│       ├── views.py             # ModelViewSets y acciones personalizadas
+│       ├── admin.py             # Django Admin con inlines y badges
+│       ├── urls.py              # DefaultRouter
+│       ├── tests.py             # Suite de 7 pruebas automatizadas
+│       └── management/commands/
+│           └── seed_data.py     # Carga de datos demostrativos
+├── frontend/
+│   ├── package.json
+│   ├── vite.config.js           # Integración Tailwind v4 + Vite
+│   ├── index.html
+│   └── src/
+│       ├── main.jsx
+│       ├── App.jsx              # Contenedor principal y tabs
+│       ├── index.css            # Tokens de diseño y micro-interacciones
+│       ├── services/
+│       │   └── api.js           # Cliente Axios y manejo de 3 estados
+│       ├── components/
+│       │   ├── layout/          # Navbar, Toast
+│       │   ├── common/          # BadgeStatus, SkeletonLoader, EmptyState, Modal
+│       │   ├── booking/         # EspecialidadPicker, MedicoPicker, TurnosGrid, ResumenReserva (Lifting State Up)
+│       │   ├── appointments/    # AtencionModal
+│       │   └── patients/        # PacienteModal, HistorialDrawer
+│       └── views/
+│           ├── DashboardView.jsx
+│           ├── CitasView.jsx
+│           ├── AgendarCitaView.jsx
+│           ├── PacientesView.jsx
+│           └── MedicamentosView.jsx
+├── DOCUMENTACION_INFORME_TECNICO.md # Documento base para el informe PDF (APA 7)
+├── ESTRUCTURA_DIAPOSITIVAS_SUSTENTACION.md # Guía para las diapositivas
+└── README.md
+```
+
+---
+
+## 👥 Integrantes del Equipo
+*(Completar con los apellidos y nombres en orden alfabético)*
+1. `[Apellidos, Nombres]`
+2. `[Apellidos, Nombres]`
+3. `[Apellidos, Nombres]`
+4. `[Apellidos, Nombres]`

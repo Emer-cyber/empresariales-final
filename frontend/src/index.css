@@ -1,0 +1,38 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --color-primary: #059669; /* Emerald 600 */
+    --color-primary-dark: #047857; /* Emerald 700 */
+    --color-primary-light: #d1fae5; /* Emerald 100 */
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased selection:bg-emerald-100 selection:text-emerald-900;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    min-height: 100dvh;
+  }
+}
+
+/* TasteSkill tactile button feedback */
+button:active:not(:disabled),
+.btn-tactile:active {
+  transform: scale(0.98);
+  transition: transform 0.05s ease-in-out;
+}
+
+/* TasteSkill Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
