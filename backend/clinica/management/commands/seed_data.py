@@ -18,7 +18,7 @@ class Command(BaseCommand):
     help = "Pobla la base de datos con datos clínicos realistas y un superusuario admin"
 
     def handle(self, *args, **kwargs):
-        self.stdout.write("Inicializando seed de datos para MediSync...")
+        self.stdout.write("Inicializando seed enriquecido para MediSync...")
 
         # 1. Superusuario
         if not User.objects.filter(username="admin").exists():
@@ -42,7 +42,7 @@ class Command(BaseCommand):
                 defaults={"descripcion": desc, "icono": icono, "activa": True}
             )
             especialidades[nombre] = esp
-        self.stdout.write(self.style.SUCCESS("✓ 6 Especialidades creadas."))
+        self.stdout.write(self.style.SUCCESS("✓ 6 Especialidades registradas."))
 
         # 3. Médicos (Usuarios + Perfiles)
         medicos_data = [
@@ -51,6 +51,8 @@ class Command(BaseCommand):
             ("javier.alvarez", "Javier", "Álvarez Zúñiga", "Pediatría", "CMP-46399", "959345678", time(8, 30), time(14, 30), 30),
             ("elena.quispe", "Elena", "Quispe Mercado", "Dermatología", "CMP-55912", "958901234", time(10, 0), time(16, 0), 30),
             ("mateo.delgado", "Mateo", "Delgado Guillén", "Traumatología", "CMP-49118", "957654321", time(8, 0), time(13, 0), 30),
+            ("patricia.huaman", "Patricia", "Huamán Cárdenas", "Neurología", "CMP-52319", "959887766", time(9, 0), time(15, 0), 45),
+            ("fernando.zevallos", "Fernando", "Zevallos Pinto", "Traumatología", "CMP-47802", "958332211", time(14, 0), time(19, 0), 30),
         ]
 
         medicos = []
@@ -71,20 +73,25 @@ class Command(BaseCommand):
                     "horario_inicio": h_ini,
                     "horario_fin": h_fin,
                     "duracion_cita_minutos": duracion,
-                    "biografia": f"Especialista con más de 10 años de experiencia en {esp_name}.",
+                    "biografia": f"Especialista con más de 10 años de experiencia clínica en {esp_name}.",
                     "activo": True,
                 }
             )
             medicos.append(med)
-        self.stdout.write(self.style.SUCCESS("✓ 5 Médicos registrados con credenciales."))
+        self.stdout.write(self.style.SUCCESS(f"✓ {len(medicos)} Médicos registrados con credenciales."))
 
-        # 4. Pacientes
+        # 4. Pacientes (10 pacientes diversos con patologías y alergias)
         pacientes_data = [
             ("72849102", "Juan Diego", "Morales Chávez", date(1995, 4, 12), "M", "958334455", "jmorales@gmail.com", "Av. Cayma 420, Arequipa", "O+", "Penicilina"),
             ("41928374", "María Fernanda", "López Abarca", date(1988, 11, 23), "F", "954112233", "mflopez@outlook.com", "Calle Mercaderes 115, Cercado", "A+", "Sulfas"),
             ("76543210", "Alejandro", "Castillo Benavides", date(2001, 7, 5), "M", "959778899", "acastillo@gmail.com", "Urb. Las Orquídeas B-12, JLB y Rivero", "O+", "Ninguna conocida"),
             ("48102938", "Lucía Valeria", "Pacheco Fuentes", date(1992, 1, 30), "F", "958889900", "luciapacheco@yahoo.com", "Av. Dolores 204, Paucarpata", "B+", "Ibuprofeno"),
             ("70192834", "Gabriel", "Rojas Miranda", date(2018, 9, 14), "M", "957445566", "padres.rojas@gmail.com", "Calle Zela 308, Yanahuara", "O-", "Ninguna conocida"),
+            ("71239845", "Renato Alonso", "Vargas Bustamante", date(1982, 3, 15), "M", "959114477", "rvargas@gmail.com", "Urb. Umacollo F-4, Yanahuara", "A+", "Aspirina"),
+            ("43567812", "Rosa Elena", "Quispe Mamani", date(1975, 8, 20), "F", "958223344", "rositaquispe@gmail.com", "Av. Ejército 702, Yanahuara", "O+", "Ninguna conocida"),
+            ("74819203", "Joaquín Sebastián", "Gutiérrez Tejada", date(2005, 12, 10), "M", "957889911", "joaquin.gt@hotmail.com", "Calle La Merced 312, Cercado", "B+", "Ninguna conocida"),
+            ("46102934", "Carmen Rosa", "Arenas Córdova", date(1990, 6, 25), "F", "954667788", "carmen.arenas@outlook.com", "Av. Kennedy 510, Paucarpata", "O-", "AINEs y Paracetamol"),
+            ("73920184", "Franco Matías", "Benavente Zegarra", date(1998, 9, 5), "M", "958774411", "fbenavente@gmail.com", "Calle Ugarte 205, Cercado", "AB+", "Amoxicilina"),
         ]
 
         pacientes = []
@@ -104,9 +111,9 @@ class Command(BaseCommand):
                 }
             )
             pacientes.append(pac)
-        self.stdout.write(self.style.SUCCESS("✓ 5 Pacientes registrados."))
+        self.stdout.write(self.style.SUCCESS(f"✓ {len(pacientes)} Pacientes registrados en la clínica."))
 
-        # 5. Medicamentos
+        # 5. Medicamentos (Vademécum ampliado con alertas de stock)
         medicamentos_data = [
             ("MED-001", "Amoxicilina + Ácido Clavulánico", "Clavumox", "Tabletas 875/125mg", "Laboratorios Portugal", 120),
             ("MED-002", "Paracetamol", "Panadol Forte", "Tabletas 500mg", "GSK", 350),
@@ -116,6 +123,10 @@ class Command(BaseCommand):
             ("MED-006", "Cetirizina Dihidrocloruro", "Alergical", "Tabletas 10mg", "Hersil", 95),
             ("MED-007", "Salbutamol Aerosol", "Ventolin", "Inhalador 100mcg/dosis", "GSK", 45),
             ("MED-008", "Omeprazol", "Gaseovet Gastro", "Cápsulas 20mg", "Bagó", 150),
+            ("MED-009", "Ciprofloxacino", "Ciproxina", "Tabletas 500mg", "Bayer", 80),
+            ("MED-010", "Loratadina", "Clarityne", "Tabletas 10mg", "Schering Plough", 140),
+            ("MED-011", "Diclofenaco Sódico", "Voltaren", "Ampolla 75mg/3ml", "Novartis", 25), # Stock regular
+            ("MED-012", "Insulina NPH Humana", "Humulin N", "Frasco ampolla 100UI/ml", "Eli Lilly", 8), # Stock crítico
         ]
 
         medicamentos = {}
@@ -131,11 +142,13 @@ class Command(BaseCommand):
                 }
             )
             medicamentos[cod] = med_obj
-        self.stdout.write(self.style.SUCCESS("✓ 8 Medicamentos creados."))
+        self.stdout.write(self.style.SUCCESS(f"✓ {len(medicamentos)} Medicamentos en inventario."))
 
-        # 6. Citas Médicas y Consultas
+        # 6. Citas Médicas, Consultas y Recetas
         hoy = timezone.now().date()
         ayer = hoy - timedelta(days=1)
+        anteayer = hoy - timedelta(days=2)
+        manana = hoy + timedelta(days=1)
         pasado_manana = hoy + timedelta(days=2)
 
         # Cita 1: Atendida con Historial y Receta (Juan Morales con Dr. Carlos Mendoza)
@@ -157,26 +170,32 @@ class Command(BaseCommand):
                 sintomas_encontrados="Amígdalas hiperémicas con exudado purulento bilateral. Adenopatías cervicales dolorosas.",
                 plan_tratamiento="Antibioticoterapia oral por 7 días, antipirético condicional a fiebre, abundante hidratación y reposo por 48 horas.",
             )
-            rec1 = RecetaMedica.objects.create(
-                consulta=ch1,
+            rec1, _ = RecetaMedica.objects.get_or_create(
                 codigo_receta="REC-2026-001",
-                indicaciones_generales="Tomar los medicamentos tras ingerir alimentos. Evitar bebidas frías.",
+                defaults={
+                    "consulta": ch1,
+                    "indicaciones_generales": "Tomar los medicamentos tras ingerir alimentos. Evitar bebidas frías.",
+                }
             )
-            DetalleReceta.objects.create(
+            DetalleReceta.objects.get_or_create(
                 receta=rec1,
                 medicamento=medicamentos["MED-001"],
-                dosis="1 tableta de 875/125mg",
-                frecuencia="Cada 12 horas",
-                duracion_dias=7,
-                instrucciones_especificas="Cumplir los 7 días completos sin suspender.",
+                defaults={
+                    "dosis": "1 tableta de 875/125mg",
+                    "frecuencia": "Cada 12 horas",
+                    "duracion_dias": 7,
+                    "instrucciones_especificas": "Cumplir los 7 días completos sin suspender.",
+                }
             )
-            DetalleReceta.objects.create(
+            DetalleReceta.objects.get_or_create(
                 receta=rec1,
                 medicamento=medicamentos["MED-002"],
-                dosis="1 tableta de 500mg",
-                frecuencia="Cada 8 horas",
-                duracion_dias=3,
-                instrucciones_especificas="Tomar solo si la temperatura supera los 37.8°C.",
+                defaults={
+                    "dosis": "1 tableta de 500mg",
+                    "frecuencia": "Cada 8 horas",
+                    "duracion_dias": 3,
+                    "instrucciones_especificas": "Tomar solo si la temperatura supera los 37.8°C.",
+                }
             )
 
         # Cita 2: Atendida (María López con Dra. Sofía Valdivia - Cardiología)
@@ -198,23 +217,74 @@ class Command(BaseCommand):
                 sintomas_encontrados="Presión arterial discretamente elevada. Ruidos cardíacos rítmicos sin soplos.",
                 plan_tratamiento="Ajuste de dosis antihipertensiva. Dieta hiposódica y caminata diaria de 30 minutos.",
             )
-            rec2 = RecetaMedica.objects.create(
-                consulta=ch2,
+            rec2, _ = RecetaMedica.objects.get_or_create(
                 codigo_receta="REC-2026-002",
-                indicaciones_generales="Control diario matutino de presión arterial en libreta.",
+                defaults={
+                    "consulta": ch2,
+                    "indicaciones_generales": "Control diario matutino de presión arterial en libreta.",
+                }
             )
-            DetalleReceta.objects.create(
+            DetalleReceta.objects.get_or_create(
                 receta=rec2,
                 medicamento=medicamentos["MED-004"],
-                dosis="1 tableta de 500mg",
-                frecuencia="Cada 24 horas (en ayunas)",
-                duracion_dias=30,
-                instrucciones_especificas="Tomar a las 7:00 AM.",
+                defaults={
+                    "dosis": "1 tableta de 50mg",
+                    "frecuencia": "Cada 24 horas (en ayunas)",
+                    "duracion_dias": 30,
+                    "instrucciones_especificas": "Tomar a las 7:00 AM.",
+                }
             )
 
-        # Citas para Hoy y Futuras
+        # Cita 3: Atendida (Renato Vargas con Dr. Mateo Delgado - Traumatología)
+        c3, _ = CitaMedica.objects.get_or_create(
+            medico=medicos[4],
+            fecha=ayer,
+            hora=time(11, 0),
+            defaults={
+                "paciente": pacientes[5],
+                "motivo_consulta": "Esguince de tobillo derecho jugando fútbol, dolor agudo al pisar.",
+                "estado": "ATENDIDA",
+                "notas_triaje": "PA: 120/80, Peso: 78kg",
+            }
+        )
+        if not hasattr(c3, "historial_consulta"):
+            ch3 = ConsultaHistorial.objects.create(
+                cita=c3,
+                diagnostico="Esguince de ligamento lateral externo de tobillo grado II (S93.4)",
+                sintomas_encontrados="Edema moderado bimaleolar externo con equimosis leve. Dolor a la palpación.",
+                plan_tratamiento="Inmovilización con tobillera elástica por 10 días, crioterapia local por 15 min 3 veces al día.",
+            )
+            rec3, _ = RecetaMedica.objects.get_or_create(
+                codigo_receta="REC-2026-003",
+                defaults={
+                    "consulta": ch3,
+                    "indicaciones_generales": "Reposo relativo y elevación de miembro inferior.",
+                }
+            )
+            DetalleReceta.objects.get_or_create(
+                receta=rec3,
+                medicamento=medicamentos["MED-011"],
+                defaults={
+                    "dosis": "1 ampolla de 75mg intramuscular",
+                    "frecuencia": "Dosis única stat",
+                    "duracion_dias": 1,
+                    "instrucciones_especificas": "Aplicación en tópico de enfermería.",
+                }
+            )
+            DetalleReceta.objects.get_or_create(
+                receta=rec3,
+                medicamento=medicamentos["MED-002"],
+                defaults={
+                    "dosis": "1 tableta de 500mg",
+                    "frecuencia": "Cada 8 horas",
+                    "duracion_dias": 4,
+                    "instrucciones_especificas": "Analgesia oral condicional a dolor.",
+                }
+            )
+
+        # Citas para Hoy (Confirmada y Pendiente)
         CitaMedica.objects.get_or_create(
-            medico=medicos[2],
+            medico=medicos[2], # Pediatría
             fecha=hoy,
             hora=time(9, 0),
             defaults={
@@ -226,26 +296,63 @@ class Command(BaseCommand):
         )
 
         CitaMedica.objects.get_or_create(
-            medico=medicos[0],
+            medico=medicos[0], # Medicina General
             fecha=hoy,
             hora=time(11, 0),
             defaults={
-                "paciente": pacientes[2],
+                "paciente": pacientes[2], # Alejandro Castillo
                 "motivo_consulta": "Dolor abdominal recurrente post-ingesta de grasas.",
                 "estado": "PENDIENTE",
+                "notas_triaje": "PA: 115/75, Temp: 36.6°C, Peso: 69kg",
             }
         )
 
         CitaMedica.objects.get_or_create(
-            medico=medicos[3],
+            medico=medicos[5], # Neurología
+            fecha=hoy,
+            hora=time(14, 0),
+            defaults={
+                "paciente": pacientes[6], # Rosa Quispe
+                "motivo_consulta": "Cefalea tensional frecuente en zona occipital y fotofobia.",
+                "estado": "CONFIRMADA",
+                "notas_triaje": "PA: 125/80, Peso: 62kg",
+            }
+        )
+
+        # Citas para Días Siguientes (Confirmada y Cancelada)
+        CitaMedica.objects.get_or_create(
+            medico=medicos[3], # Dermatología
             fecha=pasado_manana,
             hora=time(10, 30),
             defaults={
-                "paciente": pacientes[3],
+                "paciente": pacientes[3], # Lucía Pacheco
                 "motivo_consulta": "Brote alérgico en brazos tras contacto con detergente.",
                 "estado": "CONFIRMADA",
             }
         )
 
-        self.stdout.write(self.style.SUCCESS("✓ Citas médicas históricas y activas generadas exitosamente."))
-        self.stdout.write(self.style.SUCCESS("¡Base de datos de MediSync lista y operativa!"))
+        CitaMedica.objects.get_or_create(
+            medico=medicos[1], # Cardiología
+            fecha=manana,
+            hora=time(11, 30),
+            defaults={
+                "paciente": pacientes[8], # Carmen Arenas
+                "motivo_consulta": "Palpitaciones y taquicardia al subir escaleras.",
+                "estado": "PENDIENTE",
+            }
+        )
+
+        CitaMedica.objects.get_or_create(
+            medico=medicos[0], # Medicina General
+            fecha=anteayer,
+            hora=time(12, 0),
+            defaults={
+                "paciente": pacientes[7], # Joaquín Gutiérrez
+                "motivo_consulta": "Chequeo médico para certificado de estudios universitarios.",
+                "estado": "CANCELADA",
+                "notas_triaje": "Paciente comunicó cancelación telefónica por viaje.",
+            }
+        )
+
+        self.stdout.write(self.style.SUCCESS("✓ Citas médicas históricas, activas y canceladas generadas exitosamente."))
+        self.stdout.write(self.style.SUCCESS("¡Base de datos de MediSync completamente enriquecida!"))
