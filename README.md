@@ -233,3 +233,9 @@ Tecsup Arequipa. Docente: Jean Marco Miranda Llanos.
 2. Cardenas Charca, Andy
 3. Huamani Huañahui, Emerson
 4. Vilca Banda, Sebastian
+
+## Consulta de DNI
+
+El registro de pacientes permite consultar nombres y apellidos por DNI mediante
+Codart, con búsqueda local previa y registro manual alternativo.
+Consulta [configuración, contrato y pruebas](CONSULTA_DNI.md).

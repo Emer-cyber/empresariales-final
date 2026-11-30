@@ -1,0 +1,8 @@
+simulation: dni-registration
+routing: path
+mocks:
+  - name: Codart DNI
+    routeKey: codart
+    origin:
+      - api-codart.cgrt.org
+    path: postman/mocks/codart-dni/config.yaml

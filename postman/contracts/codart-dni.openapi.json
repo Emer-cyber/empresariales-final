@@ -1,0 +1,77 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Codart DNI contract used by MediSync",
+    "version": "1.0.0",
+    "description": "Reconstructed from the existing hotel CodartReniecProvider adapter. Synthetic examples only; not an official provider specification."
+  },
+  "servers": [
+    {
+      "url": "https://api-codart.cgrt.org"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "paths": {
+    "/api/v1/consultas/reniec/dni/{dni}": {
+      "get": {
+        "operationId": "consultarDni",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dni",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{8}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Names found",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": true,
+                  "result": {
+                    "dni": "00000001",
+                    "first_name": "PACIENTE",
+                    "first_last_name": "DEMOSTRACIÓN",
+                    "second_last_name": "FICTICIA"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Invalid DNI; observed with 00000000 on real provider"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "429": {
+            "description": "Provider rate limit"
+          },
+          "503": {
+            "description": "Provider unavailable"
+          }
+        }
+      }
+    }
+  }
+}

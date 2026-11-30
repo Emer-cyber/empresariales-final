@@ -102,6 +102,11 @@ export const api = {
     return response.data;
   },
 
+  consultarDni: async (dni, signal) => {
+    const { data } = await apiClient.post('/pacientes/consultar-dni/', { dni }, { signal });
+    return data;
+  },
+
   getHistorialClinico: async (pacienteId) => {
     const response = await apiClient.get(`/pacientes/${pacienteId}/historial-clinico/`);
     return response.data;

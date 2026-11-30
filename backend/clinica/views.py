@@ -11,6 +11,7 @@ from rest_framework.exceptions import ValidationError
 from .permissions import ClinicalPermission, user_role
 from .scheduling import appointment_error, validate_appointment
 from .serializers import AttentionInputSerializer
+from .dni_lookup import lookup_dni, DniLookupThrottle
 from datetime import datetime, timedelta, time
 import uuid
 import re
@@ -139,6 +140,18 @@ class PacienteViewSet(ClinicalModelViewSet):
     filterset_fields = ["genero", "grupo_sanguineo"]
     search_fields = ["dni", "nombres", "apellidos", "telefono", "email"]
     ordering_fields = ["apellidos", "fecha_registro"]
+
+    @action(detail=False, methods=["post"], url_path="consultar-dni", throttle_classes=[DniLookupThrottle])
+    def consultar_dni(self, request):
+        """Local-first lookup; restricted to the roles allowed to register patients."""
+        dni = request.data.get("dni", "")
+        if not isinstance(dni, str) or not re.fullmatch(r"[0-9]{8}", dni):
+            return Response({"error": "Ingresa un DNI de exactamente 8 dígitos.", "code": "DNI_INVALIDO"}, status=400)
+        patient = Paciente.objects.filter(dni=dni).first()
+        if patient:
+            return Response({"origen": "medisync", "dni": dni, "nombres": patient.nombres,
+                             "apellidos": patient.apellidos, "paciente": PacienteSerializer(patient).data})
+        return Response(lookup_dni(dni))
 
     @action(detail=False, methods=["get"], url_path="buscar")
     def buscar(self, request):

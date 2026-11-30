@@ -17,6 +17,11 @@ from django.core.exceptions import ImproperlyConfigured
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Private backend configuration; never use VITE_ variables for provider tokens.
+DNI_API_URL = os.environ.get("DNI_API_URL", "https://api-codart.cgrt.org/api/v1/consultas/reniec/dni/{dni}")
+DNI_API_TOKEN = os.environ.get("DNI_API_TOKEN", "")
+DNI_API_TIMEOUT = 5
+
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/

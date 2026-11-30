@@ -1,0 +1,12 @@
+version: 1
+id: b0622b72-ddf6-456a-86a3-85dd55853650
+name: Codart DNI contract used by MediSync
+slug: codart-dni-contract-used-by-medi
+protocol: http
+interceptRequests: true
+origin: api-codart.cgrt.org
+port: 4019
+scenarios:
+  - name: default
+    path: ./default.js
+    default: true
