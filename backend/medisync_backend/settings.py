@@ -27,11 +27,22 @@ if not SECRET_KEY:
     if not DEBUG:
         raise ImproperlyConfigured("Defina DJANGO_SECRET_KEY cuando DJANGO_DEBUG=false.")
     SECRET_KEY = "django-insecure-medisync-local-development-only-do-not-deploy"
-ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver").split(",")
+ALLOWED_HOSTS = [host.strip() for host in os.environ.get(
+    "DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver"
+).split(",") if host.strip()]
+# An optional mount point keeps this application separate from other hosted sites.
+FORCE_SCRIPT_NAME = os.environ.get("DJANGO_SCRIPT_NAME", "").rstrip("/") or None
+SERVE_FRONTEND = os.environ.get("MEDISYNC_SERVE_FRONTEND", "false").lower() == "true"
+FRONTEND_DIST = BASE_DIR.parent / "frontend" / "dist"
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_PATH = FORCE_SCRIPT_NAME or "/"
+CSRF_COOKIE_PATH = FORCE_SCRIPT_NAME or "/"
 SECURE_CONTENT_TYPE_NOSNIFF = True
+# Only enable this behind the trusted Alwaysdata reverse proxy.
+if os.environ.get("DJANGO_TRUST_PROXY", "false").lower() == "true":
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 
 
@@ -68,7 +79,7 @@ ROOT_URLCONF = "medisync_backend.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        "DIRS": [FRONTEND_DIST] if SERVE_FRONTEND else [],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -128,7 +139,8 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
-STATIC_URL = "static/"
+STATIC_URL = f"{FORCE_SCRIPT_NAME or ''}/static/"
+STATIC_ROOT = Path(os.environ.get("MEDISYNC_STATIC_ROOT", str(BASE_DIR / "staticfiles")))
 
 # CORS Configuration
 CORS_ALLOW_ALL_ORIGINS = False
@@ -140,7 +152,12 @@ CORS_ALLOWED_ORIGINS = [
     "http://127.0.0.1:3000",
 ]
 
-CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
+CORS_ALLOWED_ORIGINS = [origin.strip() for origin in os.environ.get(
+    "DJANGO_CORS_ALLOWED_ORIGINS", ",".join(CORS_ALLOWED_ORIGINS)
+).split(",") if origin.strip()]
+CSRF_TRUSTED_ORIGINS = [origin.strip() for origin in os.environ.get(
+    "DJANGO_CSRF_TRUSTED_ORIGINS", ",".join(CORS_ALLOWED_ORIGINS)
+).split(",") if origin.strip()]
 
 # Django REST Framework Configuration
 REST_FRAMEWORK = {

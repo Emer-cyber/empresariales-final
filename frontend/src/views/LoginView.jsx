@@ -17,9 +17,9 @@ export function LoginView({ onLogin, initialError }) {
   }
   return <main className="login-shell">
     <section className="login-story">
-      <img className="login-photo" src="/images/medisync-clinic.png" alt="" aria-hidden="true" fetchPriority="high" />
+      <img className="login-photo" src={`${import.meta.env.BASE_URL}images/medisync-clinic.png`} alt="" aria-hidden="true" fetchPriority="high" />
       <div className="login-photo-shade" aria-hidden="true" />
-      <a href="/" className="login-brand" aria-label="MediSync, inicio"><BrandLogo inverse /></a>
+      <a href={import.meta.env.BASE_URL} className="login-brand" aria-label="MediSync, inicio"><BrandLogo inverse /></a>
       <div className="login-story-copy">
         <span className="eyebrow text-emerald-200">GESTIÓN CLÍNICA INTEGRAL</span>
         <h1 className="mt-4 text-4xl xl:text-5xl font-bold tracking-tight leading-tight">Más tiempo para<br />cuidar a las personas.</h1>

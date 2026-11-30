@@ -7,6 +7,10 @@ __pycache__/
 backend/venv/
 backend/.env
 backend/static/
+backend/staticfiles/
+deploy/production.json
+*.tar.gz
+entregables/Accesos_*
 
 # Node / React
 node_modules/
