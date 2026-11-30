@@ -59,14 +59,16 @@ En Web > Sites, configurar:
 - Aplicación: `medisync/deploy/alwaysdata_wsgi.py`.
 - Directorio de trabajo: `medisync/backend`.
 - Virtualenv: `medisync-venv`.
-- Rutas estáticas: `/medisync/assets=/home/emerson/medisync/frontend/dist/assets`,
-  `/medisync/images=/home/emerson/medisync/frontend/dist/images`,
-  `/medisync/medisync-mark.svg=/home/emerson/medisync/frontend/dist/medisync-mark.svg`
-  y `/medisync/static=/home/emerson/medisync/backend/staticfiles`.
+- Rutas estáticas: `/medisync/assets=../frontend/dist/assets`,
+  `/medisync/images=../frontend/dist/images`,
+  `/medisync/medisync-mark.svg=../frontend/dist/medisync-mark.svg`
+  y `/medisync/static=staticfiles`.
 - HTTPS obligatorio. Mantener WAF y protecciones activas.
 
-Las rutas estáticas pueden ajustarse al formato de montaje que indique el
-servidor. Verificar el login con CSRF, las imágenes, los estilos del administrador
+Las rutas de archivos estáticos son relativas al directorio de trabajo del
+sitio, `/home/emerson/medisync/backend`. No repetir el prefijo del home.
+La entrada WSGI normaliza el prefijo `/medisync` si el proxy lo conserva.
+Verificar el login con CSRF, las imágenes, los estilos del administrador
 y el aislamiento de cada rol después del despliegue. La base persistente no se
 debe sobrescribir al actualizar el código.
 

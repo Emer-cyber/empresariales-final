@@ -4,6 +4,19 @@
 > **Arquitectura Desacoplada:** Backend Django REST Framework (DRF) + Frontend ReactJS SPA (Vite + Tailwind CSS).  
 > **Sede:** Arequipa | **Año:** 2026  
 
+## Demostración en línea
+
+**[Abrir MediSync en Alwaysdata](https://emerson.alwaysdata.net/medisync/)**
+
+La demostración utiliza datos ficticios y cuentas por rol. Las contraseñas del
+alojamiento se comparten de forma privada con el equipo y son distintas de las
+cuentas locales creadas por `seed_data`. Para ejecutar los dos servicios no es
+necesario mantener encendida la computadora del autor.
+
+La configuración y actualización del alojamiento se explican en
+[deploy/README.md](deploy/README.md). El código funciona tanto en la raíz local
+como bajo el prefijo `/medisync/` del sitio publicado.
+
 ---
 
 ## 📋 Descripción del Proyecto
@@ -33,7 +46,7 @@ flowchart TD
     end
 
     subgraph Persistencia ["Base de Datos"]
-        DB[("SQLite3 / PostgreSQL")]
+        DB[("SQLite3")]
     end
 
     UI --> HOOKS --> LSU --> AXIOS
@@ -51,7 +64,7 @@ flowchart TD
 * **API REST:** Django REST Framework (DRF) 3.18+
 * **Manejo de CORS:** `django-cors-headers`
 * **Filtros Avanzados:** `django-filter`
-* **Persistencia:** SQLite 3 (desarrollo local / compatible con PostgreSQL para producción)
+* **Persistencia:** SQLite 3 en desarrollo y demostración alojada. PostgreSQL queda como una mejora por evaluar.
 
 ### Frontend (Cliente Web SPA)
 * **Biblioteca:** React 19
@@ -175,7 +188,8 @@ Empresariales-Final/
 │       ├── views.py             # ModelViewSets y acciones personalizadas
 │       ├── admin.py             # Django Admin con inlines y badges
 │       ├── urls.py              # DefaultRouter
-│       ├── tests.py             # Suite de 7 pruebas automatizadas
+│       ├── tests.py             # 7 pruebas automatizadas
+│       ├── test_regressions.py  # 28 pruebas de reglas, acceso y búsqueda
 │       └── management/commands/
 │           └── seed_data.py     # Carga de datos demostrativos
 ├── frontend/
@@ -208,8 +222,9 @@ Empresariales-Final/
 ---
 
 ## 👥 Integrantes del Equipo
-*(Completar con los apellidos y nombres en orden alfabético)*
-1. `[Apellidos, Nombres]`
-2. `[Apellidos, Nombres]`
-3. `[Apellidos, Nombres]`
-4. `[Apellidos, Nombres]`
+Tecsup Arequipa. Docente: Jean Marco Miranda Llanos.
+
+1. Apaza Cueva, Hade
+2. Cardenas Charca, Andy
+3. Huamani Huañahui, Emerson
+4. Vilca Banda, Sebastian
