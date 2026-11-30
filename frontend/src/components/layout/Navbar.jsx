@@ -1,4 +1,5 @@
-import { FirstAidKit, SquaresFour, CalendarCheck, CalendarPlus, UsersThree, Pill, SignOut, ArrowSquareOut } from '@phosphor-icons/react';
+import { SquaresFour, CalendarCheck, CalendarPlus, UsersThree, Pill, SignOut, ArrowSquareOut } from '@phosphor-icons/react';
+import { BrandLogo } from '../common/BrandLogo';
 import { ROLES, NAV_ITEMS } from '../../config/navigation';
 
 export function Navbar({ currentTab, onSelectTab, user, onLogout }) {
@@ -7,8 +8,7 @@ export function Navbar({ currentTab, onSelectTab, user, onLogout }) {
   return <header className="app-header">
     <div className="app-header-inner">
       <button type="button" onClick={() => onSelectTab(role.tabs[0])} className="brand" aria-label="MediSync, inicio">
-        <span className="brand-icon"><FirstAidKit size={26} weight="duotone" /></span>
-        <span><span className="block text-xl font-extrabold tracking-tight">MediSync</span><span className="block text-xs font-medium text-slate-500">Gestión clínica integral</span></span>
+        <BrandLogo subtitle />
       </button>
       <nav className="app-nav" aria-label="Navegación principal">{NAV_ITEMS.filter((item) => role.tabs.includes(item.id)).map((item) => {
         const Icon = icons[item.id];

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 310 64" fill="none">
+  <rect width="64" height="64" rx="18" fill="#087f63"/>
+  <path d="M16 42V24.5c0-4.1 5.1-6 7.8-2.9L32 31l8.2-9.4c2.7-3.1 7.8-1.2 7.8 2.9V42" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 38v10m-5-5h10" stroke="#a7f3d0" stroke-width="3.5" stroke-linecap="round"/>
+  <text x="82" y="44" fill="#142b27" font-family="Plus Jakarta Sans,Segoe UI,sans-serif" font-size="37" font-weight="800" letter-spacing="-1.6">MediSync</text>
+</svg>

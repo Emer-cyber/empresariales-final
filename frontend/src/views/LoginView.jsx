@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { FirstAidKit, ArrowRight, ShieldCheck, CalendarCheck, Eye, EyeSlash } from '@phosphor-icons/react';
+import { ArrowRight, ShieldCheck, CalendarCheck, Eye, EyeSlash } from '@phosphor-icons/react';
+import { BrandLogo } from '../components/common/BrandLogo';
 import api, { extractErrorMessage } from '../services/api';
 
 export function LoginView({ onLogin, initialError }) {
@@ -16,19 +17,22 @@ export function LoginView({ onLogin, initialError }) {
   }
   return <main className="login-shell">
     <section className="login-story">
-      <a href="/" className="flex items-center gap-3 font-bold text-xl"><FirstAidKit size={34} weight="duotone" /> MediSync</a>
-      <div className="my-auto py-14 max-w-lg">
+      <img className="login-photo" src="/images/medisync-clinic.png" alt="" aria-hidden="true" fetchPriority="high" />
+      <div className="login-photo-shade" aria-hidden="true" />
+      <a href="/" className="login-brand" aria-label="MediSync, inicio"><BrandLogo inverse /></a>
+      <div className="login-story-copy">
         <span className="eyebrow text-emerald-200">GESTIÓN CLÍNICA INTEGRAL</span>
-        <h1 className="mt-6 text-4xl sm:text-5xl font-bold tracking-tight leading-tight">Más tiempo para<br />cuidar a las personas.</h1>
+        <h1 className="mt-4 text-4xl xl:text-5xl font-bold tracking-tight leading-tight">Más tiempo para<br />cuidar a las personas.</h1>
         <p className="mt-6 text-emerald-100 text-base leading-relaxed max-w-md">Agenda médica, pacientes e historias clínicas conectados en un solo espacio de trabajo.</p>
-        <div className="mt-10 space-y-4 text-sm text-emerald-100">
+        <div className="mt-7 space-y-3 text-sm text-emerald-100">
           <p className="flex items-center gap-3"><CalendarCheck size={22} /> Turnos organizados y sin cruces de horario</p>
           <p className="flex items-center gap-3"><ShieldCheck size={22} /> Acceso según las funciones de cada profesional</p>
         </div>
       </div>
-      <p className="text-sm text-emerald-200">Desarrollo de Aplicaciones Empresariales · Arequipa, 2026</p>
+      <p className="login-story-footer">Desarrollo de Aplicaciones Empresariales · Arequipa, 2026</p>
     </section>
     <section className="flex items-center justify-center p-6 sm:p-12"><div className="w-full max-w-sm">
+      <div className="mb-9 lg:hidden"><BrandLogo subtitle /></div>
       <span className="eyebrow text-emerald-700">BIENVENIDO A MEDISYNC</span>
       <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-900">Inicia tu jornada</h2>
       <p className="mt-3 text-slate-600 leading-relaxed">Ingresa con tu cuenta para acceder al espacio de tu equipo.</p>

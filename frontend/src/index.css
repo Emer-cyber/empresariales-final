@@ -28,7 +28,12 @@
   .app-header { @apply sticky top-0 z-40 bg-white border-b border-slate-200; }
   .app-header-inner { @apply max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 flex flex-wrap items-center justify-between gap-x-4; min-height: 84px; }
   .brand { @apply flex items-center gap-3 text-left py-3 shrink-0; }
-  .brand-icon { @apply flex items-center justify-center w-11 h-11 bg-emerald-700 text-white rounded-xl; }
+  .brand-lockup { @apply inline-flex items-center gap-3 text-left; }
+  .brand-mark { @apply block shrink-0; width: 46px; height: 46px; }
+  .brand-wordmark { @apply block text-[23px] font-extrabold text-slate-900 leading-tight tracking-[-0.05em]; }
+  .brand-subtitle { @apply block text-xs font-medium text-slate-500 mt-0.5; }
+  .brand-lockup-inverse .brand-wordmark { @apply text-white; }
+  .brand-lockup-inverse .brand-mark { box-shadow: 0 0 0 1px rgb(255 255 255 / .2); border-radius: 13px; }
   .app-nav { @apply flex items-center gap-1 order-3 w-full overflow-x-auto py-2 border-t border-slate-100 xl:order-none xl:w-auto xl:border-0; scrollbar-width: thin; }
   .nav-item { @apply flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-600 whitespace-nowrap transition-colors; }
   .nav-item:hover { @apply bg-slate-50 text-slate-900; }
@@ -54,7 +59,12 @@
   .toast-error { @apply border-rose-200 text-rose-800; }
   .toast-warning { @apply border-amber-200 text-amber-900; }
   .login-shell { @apply min-h-dvh grid lg:grid-cols-2 bg-white; }
-  .login-story { @apply hidden lg:flex flex-col bg-emerald-800 text-white p-12 xl:p-16; }
+  .login-story { @apply relative isolate hidden lg:flex flex-col overflow-hidden bg-emerald-800 text-white p-10 xl:p-16; min-height: 100dvh; }
+  .login-photo { @apply absolute inset-0 h-full w-full object-cover; z-index: -2; object-position: center 22%; }
+  .login-photo-shade { @apply absolute inset-0; z-index: -1; background: linear-gradient(180deg, rgb(3 35 28 / .38) 0%, rgb(3 35 28 / .06) 24%, rgb(3 35 28 / .78) 58%, rgb(3 35 28 / .96) 100%); }
+  .login-brand { @apply self-start; }
+  .login-story-copy { @apply max-w-lg mt-auto pt-36 pb-10; }
+  .login-story-footer { @apply text-xs leading-relaxed text-emerald-100/80; }
   .skip-link { @apply fixed top-3 left-3 z-[70] bg-white text-emerald-800 p-3 rounded-lg shadow-lg; transform: translateY(-160%); }
   .skip-link:focus { transform: translateY(0); }
 }
