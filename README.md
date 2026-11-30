@@ -250,6 +250,7 @@ historial desplegable, mejoras visuales y publicación en Alwaysdata.
 - [Informe editable en Word](entregables/Informe_Tecnico_MediSync.docx).
 - [Presentación editable](https://chatgpt.com/space/page_24a40a6bbbc081918c8b53eacd5c7d74), diez diapositivas; descargar `.pptx` desde el visor.
 - [Guion de los cuatro expositores](ESTRUCTURA_DIAPOSITIVAS_SUSTENTACION.md), ocho minutos.
+- [Guion completo y 40 preguntas con respuestas en PDF](entregables/Guion_y_Preguntas_MediSync.pdf) y [versión editable en Word](entregables/Guion_y_Preguntas_MediSync.docx), con frases por integrante, demostración y preparación del ensayo.
 
 El informe documenta 71 pruebas correctas con la simulación HTTP activa y distingue
 la demostración académica de las validaciones pendientes para uso institucional.

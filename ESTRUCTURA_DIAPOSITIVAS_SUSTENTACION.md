@@ -2,6 +2,8 @@
 
 Actualizado el 30 de noviembre de 2026. Diez diapositivas, ocho minutos y cuatro expositores.
 
+Para estudiar y ensayar, utilizar el [guion completo y 40 preguntas con respuestas en PDF](entregables/Guion_y_Preguntas_MediSync.pdf) o su [versión editable en Word](entregables/Guion_y_Preguntas_MediSync.docx). Incluyen el texto para decir por diapositiva, las transiciones entre expositores y los pasos cronometrados de la demostración. Las notas siguientes conservan las fuentes y el contexto técnico del PPT.
+
 [Abrir la presentación editable](https://chatgpt.com/space/page_24a40a6bbbc081918c8b53eacd5c7d74). Descargar PowerPoint (.pptx) desde el visor.
 
 | Integrante | Diapositivas | Tiempo |
