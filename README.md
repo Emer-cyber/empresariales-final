@@ -17,6 +17,10 @@ La configuración y actualización del alojamiento se explican en
 [deploy/README.md](deploy/README.md). El código funciona tanto en la raíz local
 como bajo el prefijo `/medisync/` del sitio publicado.
 
+Los administradores pueden crear y editar cuentas, asignar roles y cambiar
+contraseñas desde **Usuarios**, dentro de MediSync. Consulta
+[Gestión de usuarios](GESTION_USUARIOS.md) para el flujo y el contrato de la API.
+
 ---
 
 ## 📋 Descripción del Proyecto
@@ -190,6 +194,7 @@ Empresariales-Final/
 │       ├── urls.py              # DefaultRouter
 │       ├── tests.py             # 7 pruebas automatizadas
 │       ├── test_regressions.py  # 28 pruebas de reglas, acceso y búsqueda
+│       ├── test_user_management.py # 16 pruebas de cuentas, roles y contraseñas
 │       └── management/commands/
 │           └── seed_data.py     # Carga de datos demostrativos
 ├── frontend/

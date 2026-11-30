@@ -1,10 +1,10 @@
-import { SquaresFour, CalendarCheck, CalendarPlus, UsersThree, Pill, SignOut, ArrowSquareOut } from '@phosphor-icons/react';
+import { SquaresFour, CalendarCheck, CalendarPlus, UsersThree, Pill, SignOut, ArrowSquareOut, UserGear } from '@phosphor-icons/react';
 import { BrandLogo } from '../common/BrandLogo';
 import { ROLES, NAV_ITEMS } from '../../config/navigation';
 
 export function Navbar({ currentTab, onSelectTab, user, onLogout }) {
   const role = ROLES[user.role];
-  const icons = { dashboard: SquaresFour, citas: CalendarCheck, agendar: CalendarPlus, pacientes: UsersThree, medicamentos: Pill };
+  const icons = { dashboard: SquaresFour, citas: CalendarCheck, agendar: CalendarPlus, pacientes: UsersThree, medicamentos: Pill, usuarios: UserGear };
   return <header className="app-header">
     <div className="app-header-inner">
       <button type="button" onClick={() => onSelectTab(role.tabs[0])} className="brand" aria-label="MediSync, inicio">

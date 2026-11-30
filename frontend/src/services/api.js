@@ -25,7 +25,15 @@ export const extractErrorMessage = (error) => {
     return 'No se pudo conectar con el servidor backend (Django). Verifique que el servicio esté ejecutándose.';
   }
   const data = error.response.data;
-  if (typeof data === 'string') return data;
+  if (typeof data === 'string') {
+    if (/<(?:!doctype|html|head|body)\b/i.test(data)) {
+      return error.response.status === 404
+        ? 'El recurso solicitado no está disponible. Intenta recargar la página.'
+        : 'El servidor no pudo procesar la solicitud. Inténtalo nuevamente.';
+    }
+    return data;
+  }
+  if (!data || typeof data !== 'object') return 'No se pudo procesar la solicitud.';
   if (data.error) return data.error;
   if (data.detail) return data.detail;
   if (data.non_field_errors) return data.non_field_errors.join(' ');
@@ -138,6 +146,24 @@ export const api = {
   crearMedicamento: async (medicamentoData) => {
     const response = await apiClient.post('/medicamentos/', medicamentoData);
     return response.data;
+  },
+
+  getUsuarios: async (filters = {}) => {
+    const { data } = await apiClient.get('/usuarios/', { params: filters });
+    return data;
+  },
+  crearUsuario: async (payload) => {
+    const { data } = await apiClient.post('/usuarios/', payload);
+    return data;
+  },
+  editarUsuario: async (id, payload) => {
+    const { data } = await apiClient.patch(`/usuarios/${id}/`, payload);
+    return data;
+  },
+  cambiarContrasenaUsuario: async (id, payload) => {
+    const { data } = await apiClient.post(`/usuarios/${id}/cambiar-contrasena/`, payload);
+    applyCsrf(data);
+    return data;
   },
 };
 

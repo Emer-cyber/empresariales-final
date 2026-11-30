@@ -6,6 +6,7 @@ import CitasView from './views/CitasView';
 import AgendarCitaView from './views/AgendarCitaView';
 import PacientesView from './views/PacientesView';
 import MedicamentosView from './views/MedicamentosView';
+import UsuariosView from './views/UsuariosView';
 import { LoginView } from './views/LoginView';
 import { ROLES } from './config/navigation';
 import api, { extractErrorMessage } from './services/api';
@@ -55,6 +56,7 @@ export function App() {
       {currentTab === 'agendar' && <AgendarCitaView onShowToast={showToast} initialPatientId={bookingPatient} />}
       {currentTab === 'pacientes' && <PacientesView onNavigate={navigate} onShowToast={showToast} currentRole={user.role} />}
       {currentTab === 'medicamentos' && <MedicamentosView onShowToast={showToast} />}
+      {currentTab === 'usuarios' && user.role === 'ADMIN' && <UsuariosView currentUser={user} onUserUpdated={setUser} onShowToast={showToast} />}
     </main>
     <Toast toast={toast} onClose={() => setToast(null)} />
     <footer className="app-footer"><span><strong>MediSync</strong> · Gestión clínica integral</span><span>Desarrollo de Aplicaciones Empresariales · 2026</span></footer>

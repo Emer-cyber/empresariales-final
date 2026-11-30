@@ -4,19 +4,22 @@ from rest_framework.permissions import BasePermission, SAFE_METHODS
 def user_role(user):
     if user.is_superuser:
         return "ADMIN"
+    # An explicit role wins over a retained medical profile. Historical records
+    # must keep their physician reference when that person's account changes role.
+    groups = {group.name for group in user.groups.all()}
+    if "Farmacia" in groups:
+        return "FARMACIA"
+    if "Recepcion" in groups:
+        return "RECEPCION"
     if hasattr(user, "perfil_medico"):
         return "MEDICO"
-    if user.groups.filter(name="Farmacia").exists():
-        return "FARMACIA"
-    if user.groups.filter(name="Recepcion").exists():
-        return "RECEPCION"
     return None
 
 
 class ClinicalPermission(BasePermission):
     """Los permisos se aplican en Django, también fuera del cliente React."""
     def has_permission(self, request, view):
-        if not request.user.is_authenticated:
+        if not request.user.is_authenticated or not request.user.is_active:
             return False
         role = user_role(request.user)
         if role == "ADMIN":
