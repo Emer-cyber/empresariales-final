@@ -64,7 +64,6 @@
   .login-photo-shade { @apply absolute inset-0; z-index: -1; background: linear-gradient(180deg, rgb(3 35 28 / .38) 0%, rgb(3 35 28 / .06) 24%, rgb(3 35 28 / .78) 58%, rgb(3 35 28 / .96) 100%); }
   .login-brand { @apply self-start; }
   .login-story-copy { @apply max-w-lg mt-auto pt-36 pb-10; }
-  .login-story-footer { @apply text-xs leading-relaxed text-emerald-100/80; }
   .skip-link { @apply fixed top-3 left-3 z-[70] bg-white text-emerald-800 p-3 rounded-lg shadow-lg; transform: translateY(-160%); }
   .skip-link:focus { transform: translateY(0); }
 }

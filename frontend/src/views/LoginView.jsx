@@ -29,7 +29,6 @@ export function LoginView({ onLogin, initialError }) {
           <p className="flex items-center gap-3"><ShieldCheck size={22} /> Acceso según las funciones de cada profesional</p>
         </div>
       </div>
-      <p className="login-story-footer">Desarrollo de Aplicaciones Empresariales · Arequipa, 2026</p>
     </section>
     <section className="flex items-center justify-center p-6 sm:p-12"><div className="w-full max-w-sm">
       <div className="mb-9 lg:hidden"><BrandLogo subtitle /></div>
