@@ -4,7 +4,7 @@ evidence:
   - Existing hotel CodartReniecProvider maps result.first_name, first_last_name and second_last_name.
   - Hotel configuration has provider codart enabled with a private bearer token.
   - Live provider returned HTTP 422 for invalid document 00000000.
-  - User-authorized live response includes birth_date; private values are not retained in fixtures.
+  - User-authorized live response contains Data in credit in birth_date and address, so those values are unavailable with the current access.
 assumptions:
   - Success payload structure follows the existing hotel adapter, not a published official specification.
   - Mock names and documents are fictional and must never be used as live lookup targets.

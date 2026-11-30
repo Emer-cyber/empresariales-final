@@ -23,6 +23,10 @@ en español utilizadas por el adaptador del hotel. La fecha se normaliza a
 `YYYY-MM-DD`. Si no viene, es inválida o es futura, queda para completar manualmente.
 La dirección se completa cuando el proveedor entrega un texto válido; si está
 vacía o indica que no hay datos, permanece disponible para ingreso manual.
+En la comprobación real del acceso actual, `birth_date` y `address` contenían
+`Data in credit`, no una fecha o dirección. Estos marcadores se descartan y
+los campos quedan para ingreso manual. La presencia de la clave JSON no garantiza
+que el proveedor entregue su valor con las credenciales actuales.
 La consulta no guarda pacientes automáticamente.
 No se devuelve la respuesta completa del proveedor ni se almacenan fotos o datos
 adicionales. No se deducen género ni información clínica.
@@ -106,5 +110,6 @@ La simulación comprueba Django → cliente HTTP real → contrato Codart simula
 éxito, no encontrado, token rechazado, cuota agotada, error, HTML y timeout.
 Los resultados simulados no prueban la exactitud de una persona real. El proveedor
 real se verificó con el documento inválido `00000000` y, posteriormente, con el
-DNI proporcionado por el usuario: se confirmó la presencia de `birth_date` sin
+DNI proporcionado por el usuario: se confirmó el marcador `Data in credit` en
+`birth_date` y `address`, sin
 guardar la respuesta ni incorporar datos personales en los ejemplos del repositorio.

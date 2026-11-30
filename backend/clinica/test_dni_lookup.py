@@ -94,7 +94,7 @@ class DniLookupTests(APITestCase):
     @patch("clinica.dni_lookup.build_opener")
     def test_birth_date_formats_are_normalized_without_inventing_values(self, build):
         for supplied, expected in (("2000-03-21","2000-03-21"),("2000-03-21T00:00:00Z","2000-03-21"),("21/03/2000","2000-03-21"),
-            ("21-03-2000","2000-03-21"),("31/02/2000",None),("2999-01-01",None),("",None),(None,None)):
+            ("21-03-2000","2000-03-21"),("31/02/2000",None),("2999-01-01",None),("Data in credit",None),("",None),(None,None)):
             build.return_value = self.provider_response({"result":{"first_name":"ANA", "first_last_name":"PRUEBA", "birth_date":supplied}})
             response = self.client.post(self.url, {"dni":"00000002"}, format="json")
             self.assertEqual(response.status_code, 200)
@@ -107,7 +107,7 @@ class DniLookupTests(APITestCase):
     @patch("clinica.dni_lookup.build_opener")
     def test_address_is_optional_and_blood_group_is_not_inferred(self, build):
         for address, expected in (("CALLE FICTICIA 123","CALLE FICTICIA 123"),("",None),("-",None),
-                                  ("sin datos",None),("x"*256,None),(None,None)):
+                                  ("sin datos",None),("Data in credit",None),("Data in credits",None),("x"*256,None),(None,None)):
             build.return_value = self.provider_response({"result":{"first_name":"ANA", "first_last_name":"PRUEBA",
                 "address":address, "blood_group":"O+"}})
             response = self.client.post(self.url, {"dni":"00000002"}, format="json")
