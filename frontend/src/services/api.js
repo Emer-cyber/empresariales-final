@@ -141,6 +141,11 @@ export const api = {
     return response.data;
   },
 
+  reprogramarCita: async (citaId, { fecha, hora }) => {
+    const { data } = await apiClient.patch(`/citas/${citaId}/`, { fecha, hora });
+    return data;
+  },
+
   registrarAtencion: async (citaId, atencionData) => {
     const response = await apiClient.post(`/citas/${citaId}/registrar-atencion/`, atencionData);
     return response.data;

@@ -57,6 +57,55 @@ class ClinicalRegressionTests(APITestCase):
         self.appointment()
         self.assertEqual(self.book().status_code, 400)
 
+    def test_reschedule_preserves_appointment_and_releases_original_slot(self):
+        self.client.force_authenticate(self.reception)
+        for state in ('PENDIENTE', 'CONFIRMADA'):
+            with self.subTest(state=state):
+                cita = self.appointment(state)
+                response = self.client.patch(f'/api/v1/citas/{cita.pk}/',
+                    {'fecha': str(self.day + timedelta(days=1)), 'hora': '11:00'}, format='json')
+                self.assertEqual(response.status_code, 200)
+                cita.refresh_from_db()
+                self.assertEqual(cita.estado, state)
+                self.assertEqual(cita.paciente_id, self.patient.pk)
+                self.assertEqual(cita.medico_id, self.medico.pk)
+                self.assertEqual(cita.motivo_consulta, 'Prueba')
+                self.assertEqual(cita.fecha, self.day + timedelta(days=1))
+                self.assertEqual(cita.hora, time(11))
+                self.assertEqual(CitaMedica.objects.count(), 1)
+                slots = self.client.get(f'/api/v1/medicos/{self.medico.pk}/turnos-disponibles/?fecha={self.day}').data['turnos']
+                self.assertTrue(next(slot for slot in slots if slot['hora'] == '10:00')['disponible'])
+                moved = self.client.get(f'/api/v1/medicos/{self.medico.pk}/turnos-disponibles/?fecha={cita.fecha}').data['turnos']
+                self.assertFalse(next(slot for slot in moved if slot['hora'] == '11:00')['disponible'])
+                cita.delete()
+
+    def test_failed_reschedule_preserves_original_slot(self):
+        cita = self.appointment()
+        CitaMedica.objects.create(paciente=self.patient, medico=self.medico,
+            fecha=self.day, hora='11:00', motivo_consulta='Otra reserva')
+        self.client.force_authenticate(self.reception)
+        for changes in ({'hora': '11:00'}, {'hora': '10:15'}, {'fecha': str(self.day - timedelta(days=30))}):
+            with self.subTest(changes=changes):
+                response = self.client.patch(f'/api/v1/citas/{cita.pk}/', changes, format='json')
+                self.assertEqual(response.status_code, 400)
+                cita.refresh_from_db()
+                self.assertEqual((cita.fecha, cita.hora, cita.estado), (self.day, time(10), 'CONFIRMADA'))
+
+    def test_reschedule_rejects_unprivileged_roles_and_started_or_closed_appointments(self):
+        cita = self.appointment()
+        for user in (None, self.doctor, self.pharmacy):
+            with self.subTest(user=user):
+                self.client.force_authenticate(user)
+                self.assertEqual(self.client.patch(f'/api/v1/citas/{cita.pk}/', {'hora': '11:00'}).status_code, 403)
+        self.client.force_authenticate(self.admin)
+        for state in ('EN_ATENCION', 'ATENDIDA', 'CANCELADA'):
+            with self.subTest(state=state):
+                cita.estado = state
+                cita.save()
+                self.assertEqual(self.client.patch(f'/api/v1/citas/{cita.pk}/', {'hora': '11:00'}).status_code, 400)
+                cita.refresh_from_db()
+                self.assertEqual(cita.hora, time(10))
+
     def test_past_date_is_rejected(self):
         self.assertEqual(self.book(fecha=str(timezone.localdate()-timedelta(days=1))).status_code, 400)
 

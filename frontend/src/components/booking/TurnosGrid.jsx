@@ -9,16 +9,18 @@ export const TurnosGrid = ({
   selectedHora,
   onSelectHora,
   loading = false,
+  title = '3. Seleccione Fecha y Turno de Atención',
+  description = 'Los turnos en verde están disponibles para reserva inmediata.',
 }) => {
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <label className="text-sm font-bold text-slate-800">
-            3. Seleccione Fecha y Turno de Atención
+            {title}
           </label>
           <p className="text-sm text-slate-500">
-            Los turnos en verde están disponibles para reserva inmediata.
+            {description}
           </p>
         </div>
 

@@ -241,6 +241,19 @@ para DNI nuevos. Completa nombres, apellidos, fecha de nacimiento y dirección
 cuando estén disponibles, con registro manual alternativo.
 Consulta [configuración, contrato y pruebas](CONSULTA_DNI.md).
 
+## Reprogramación de citas
+
+En **Agenda**, recepción y administración pueden **Reprogramar** una cita pendiente
+o confirmada. Se elige una fecha y un turno libre para el mismo paciente y médico.
+Se conserva la misma cita, su motivo y su estado; el horario anterior se libera
+solo después de guardar correctamente. Confirmar ratifica la reserva con el paciente;
+cancelar la anula y libera el turno.
+
+La interfaz usa `PATCH /api/v1/citas/{id}/` con `fecha` y `hora` (en Alwaysdata,
+anteponer `/medisync`). Django vuelve a comprobar disponibilidad, horario y permisos.
+Una cita en atención, atendida o cancelada no admite reprogramación. Ante un error,
+la reserva anterior permanece intacta.
+
 ## Material de sustentación
 
 Actualizado el 30 de noviembre de 2026 con gestión de usuarios, consulta de DNI,

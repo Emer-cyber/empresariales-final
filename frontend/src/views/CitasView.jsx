@@ -8,12 +8,14 @@ import {
   FileText,
   Clock,
   Stethoscope,
+  CalendarBlank,
   } from '@phosphor-icons/react';
 import { BadgeStatus } from '../components/common/BadgeStatus';
 import { SkeletonLoader } from '../components/common/SkeletonLoader';
 import { EmptyState } from '../components/common/EmptyState';
 import { HistorialDrawer } from '../components/patients/HistorialDrawer';
 import { AtencionModal } from '../components/appointments/AtencionModal';
+import { ReprogramarModal } from '../components/appointments/ReprogramarModal';
 import api, { extractErrorMessage } from '../services/api';
 
 export const CitasView = ({ onNavigate, onShowToast, currentRole = 'RECEPCION' }) => {
@@ -26,6 +28,8 @@ export const CitasView = ({ onNavigate, onShowToast, currentRole = 'RECEPCION' }
   const [citaParaAtencion, setCitaParaAtencion] = useState(null);
   const [historyPatient, setHistoryPatient] = useState(null);
   const [isAtencionModalOpen, setIsAtencionModalOpen] = useState(false);
+  const [citaParaReprogramar, setCitaParaReprogramar] = useState(null);
+  const canManage = currentRole === 'RECEPCION' || currentRole === 'ADMIN';
 
   const [submittedSearch, setSubmittedSearch] = useState('');
   const loader = useCallback(() => api.getCitas({ estado: estadoFilter, fecha: fechaFilter, search: submittedSearch }), [estadoFilter, fechaFilter, submittedSearch]);
@@ -76,7 +80,7 @@ export const CitasView = ({ onNavigate, onShowToast, currentRole = 'RECEPCION' }
             </h1>
           </div>
           <p className="text-sm text-slate-500 mt-1">
-            Supervisión clínica, cambios de estado en tiempo real y registro de atención médica.
+            {canManage ? 'Recepción confirma la reserva con el paciente. Reprogramar cambia el horario y cancelar libera el turno.' : 'Consulta tu agenda y registra la atención de tus citas confirmadas.'}
           </p>
         </div>
 
@@ -236,7 +240,7 @@ export const CitasView = ({ onNavigate, onShowToast, currentRole = 'RECEPCION' }
 
                       {/* Acciones Condicionadas por Rol */}
                       <td data-label="Acciones" className="py-4 px-6 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1.5">
+                        <div className="flex flex-wrap items-center justify-end gap-1.5">
                           {c.estado === 'PENDIENTE' && (
                             <>
                               {(currentRole === 'RECEPCION' || currentRole === 'ADMIN') ? (
@@ -244,25 +248,29 @@ export const CitasView = ({ onNavigate, onShowToast, currentRole = 'RECEPCION' }
                                   <button
                                     onClick={() => handleCambiarEstado(c.id, 'CONFIRMADA')}
                                     className="px-2.5 py-1 text-sm font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-lg border border-sky-200 transition-colors cursor-pointer"
-                                    title="Confirmar asistencia del paciente en recepción"
+                                    title="Confirmar la reserva con el paciente"
                                   >
                                     Confirmar
-                                  </button>
-                                  <button
-                                    onClick={() => handleCambiarEstado(c.id, 'CANCELADA')}
-                                    className="px-2.5 py-1 text-sm font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition-colors cursor-pointer"
-                                    title="Cancelar Cita"
-                                  >
-                                    Cancelar
                                   </button>
                                 </>
                               ) : (
                                 <span className="text-xs text-slate-500 italic">
-                                  Espera admisión
+                                  Pendiente de confirmación
                                 </span>
                               )}
                             </>
                           )}
+
+                          {canManage && (c.estado === 'PENDIENTE' || c.estado === 'CONFIRMADA') && <>
+                            <button type="button" onClick={() => setCitaParaReprogramar(c)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-sm font-semibold text-slate-700 bg-white hover:bg-slate-100 rounded-lg border border-slate-300 transition-colors cursor-pointer"
+                              title="Cambiar la fecha y hora de esta cita">
+                              <CalendarBlank size={14} aria-hidden="true" />Reprogramar
+                            </button>
+                            <button type="button" onClick={() => handleCambiarEstado(c.id, 'CANCELADA')}
+                              className="px-2.5 py-1 text-sm font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition-colors cursor-pointer"
+                              title="Cancelar la reserva y liberar el turno">Cancelar</button>
+                          </>}
 
                           {(c.estado === 'CONFIRMADA' || c.estado === 'EN_ATENCION') && (
                             <>
@@ -275,11 +283,11 @@ export const CitasView = ({ onNavigate, onShowToast, currentRole = 'RECEPCION' }
                                   <Stethoscope size={14} weight="bold" />
                                   <span>Atender Cita</span>
                                 </button>
-                              ) : (
+                              ) : c.estado === 'EN_ATENCION' ? (
                                 <span className="text-xs text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                                  En consultorio
+                                  En atención
                                 </span>
-                              )}
+                              ) : null}
                             </>
                           )}
 
@@ -309,6 +317,9 @@ export const CitasView = ({ onNavigate, onShowToast, currentRole = 'RECEPCION' }
       )}
 
       {/* Modal de Atención */}
+      {citaParaReprogramar && <ReprogramarModal cita={citaParaReprogramar}
+        onClose={() => setCitaParaReprogramar(null)}
+        onSuccess={message => { setCitaParaReprogramar(null); onShowToast({ type: 'success', message }); fetchCitas(); }} />}
       <HistorialDrawer key={historyPatient} isOpen={!!historyPatient} onClose={() => setHistoryPatient(null)} pacienteId={historyPatient} />
       {isAtencionModalOpen && <AtencionModal
         isOpen={isAtencionModalOpen}

@@ -211,6 +211,11 @@ class CitaMedicaSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({"estado": "Use la acción cambiar-estado para modificar el estado."})
         if instance and instance.estado in ("ATENDIDA", "CANCELADA"):
             raise serializers.ValidationError("Una cita finalizada no puede modificarse.")
+        if instance and instance.estado == "EN_ATENCION" and any(
+            field in attrs and attrs[field] != getattr(instance, field)
+            for field in ("medico", "fecha", "hora")
+        ):
+            raise serializers.ValidationError("Una cita en atención no puede reprogramarse.")
         medico = attrs.get("medico", instance.medico if instance else None)
         fecha = attrs.get("fecha", instance.fecha if instance else None)
         hora = attrs.get("hora", instance.hora if instance else None)
