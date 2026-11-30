@@ -18,7 +18,7 @@ import { EmptyState } from '../components/common/EmptyState';
 import { AtencionModal } from '../components/appointments/AtencionModal';
 import api, { extractErrorMessage } from '../services/api';
 
-export const CitasView = ({ onNavigate, onShowToast }) => {
+export const CitasView = ({ onNavigate, onShowToast, currentRole = 'RECEPCION' }) => {
   const [citas, setCitas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -248,47 +248,67 @@ export const CitasView = ({ onNavigate, onShowToast }) => {
                         <BadgeStatus estado={c.estado} />
                       </td>
 
-                      {/* Acciones */}
+                      {/* Acciones Condicionadas por Rol */}
                       <td className="py-4 px-6 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
                           {c.estado === 'PENDIENTE' && (
                             <>
-                              <button
-                                onClick={() => handleCambiarEstado(c.id, 'CONFIRMADA')}
-                                className="px-2.5 py-1 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-lg border border-sky-200 transition-colors cursor-pointer"
-                                title="Confirmar Cita"
-                              >
-                                Confirmar
-                              </button>
-                              <button
-                                onClick={() => handleCambiarEstado(c.id, 'CANCELADA')}
-                                className="px-2.5 py-1 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition-colors cursor-pointer"
-                                title="Cancelar Cita"
-                              >
-                                Cancelar
-                              </button>
+                              {(currentRole === 'RECEPCION' || currentRole === 'ADMIN') ? (
+                                <>
+                                  <button
+                                    onClick={() => handleCambiarEstado(c.id, 'CONFIRMADA')}
+                                    className="px-2.5 py-1 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-lg border border-sky-200 transition-colors cursor-pointer"
+                                    title="Confirmar asistencia del paciente en recepción"
+                                  >
+                                    Confirmar
+                                  </button>
+                                  <button
+                                    onClick={() => handleCambiarEstado(c.id, 'CANCELADA')}
+                                    className="px-2.5 py-1 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition-colors cursor-pointer"
+                                    title="Cancelar Cita"
+                                  >
+                                    Cancelar
+                                  </button>
+                                </>
+                              ) : (
+                                <span className="text-[11px] text-slate-400 italic">
+                                  Espera admisión
+                                </span>
+                              )}
                             </>
                           )}
 
                           {c.estado === 'CONFIRMADA' && (
-                            <button
-                              onClick={() => handleAbrirAtencion(c)}
-                              className="flex items-center gap-1 px-3 py-1 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-xs transition-colors cursor-pointer"
-                              title="Iniciar Atención Clínica y Emitir Receta"
-                            >
-                              <Stethoscope size={14} weight="bold" />
-                              <span>Atender Cita</span>
-                            </button>
+                            <>
+                              {(currentRole === 'MEDICO' || currentRole === 'ADMIN') ? (
+                                <button
+                                  onClick={() => handleAbrirAtencion(c)}
+                                  className="flex items-center gap-1 px-3 py-1 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-xs transition-all cursor-pointer ring-2 ring-emerald-500/30"
+                                  title="Iniciar Atención Clínica y Emitir Receta"
+                                >
+                                  <Stethoscope size={14} weight="bold" />
+                                  <span>Atender Cita</span>
+                                </button>
+                              ) : (
+                                <span className="text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                                  En consultorio
+                                </span>
+                              )}
+                            </>
                           )}
 
                           {c.estado === 'ATENDIDA' && tieneHistorial && (
                             <button
                               onClick={() => handleAbrirAtencion(c)}
-                              className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition-colors cursor-pointer"
+                              className={`flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                                currentRole === 'FARMACIA'
+                                  ? 'text-indigo-800 bg-indigo-50 hover:bg-indigo-100 border-indigo-200 ring-2 ring-indigo-500/20'
+                                  : 'text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border-emerald-200'
+                              }`}
                               title="Ver ficha clínica y receta emitida"
                             >
                               <FileText size={14} />
-                              <span>Ver Historial</span>
+                              <span>{currentRole === 'FARMACIA' ? 'Ver Receta' : 'Ver Historial'}</span>
                             </button>
                           )}
                         </div>
