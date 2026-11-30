@@ -86,6 +86,7 @@ class Paciente(models.Model):
     ]
 
     GRUPO_SANGUINEO_CHOICES = [
+        ('NI', 'No informado'),
         ('O+', 'O Positivo (O+)'),
         ('O-', 'O Negativo (O-)'),
         ('A+', 'A Positivo (A+)'),
@@ -107,7 +108,7 @@ class Paciente(models.Model):
     grupo_sanguineo = models.CharField(
         max_length=3,
         choices=GRUPO_SANGUINEO_CHOICES,
-        default='O+',
+        default='NI',
         verbose_name="Grupo Sanguíneo"
     )
     alergias = models.TextField(default="Ninguna conocida", blank=True, verbose_name="Alergias Conocidas")

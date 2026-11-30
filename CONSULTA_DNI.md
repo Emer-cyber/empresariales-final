@@ -18,12 +18,18 @@ ni modifica el sistema hotelero. Codart es el proveedor externo; no se presenta
 como una conexión directa contratada con RENIEC.
 
 La respuesta utilizada es `result.first_name`, `result.first_last_name` y
-`result.second_last_name` y `result.birth_date`; también se admiten las variantes
+`result.second_last_name`, `result.birth_date` y `result.address`; también se admiten las variantes
 en español utilizadas por el adaptador del hotel. La fecha se normaliza a
 `YYYY-MM-DD`. Si no viene, es inválida o es futura, queda para completar manualmente.
+La dirección se completa cuando el proveedor entrega un texto válido; si está
+vacía o indica que no hay datos, permanece disponible para ingreso manual.
 La consulta no guarda pacientes automáticamente.
 No se devuelve la respuesta completa del proveedor ni se almacenan fotos o datos
 adicionales. No se deducen género ni información clínica.
+
+Codart no devuelve el grupo sanguíneo. Las fichas nuevas usan **No informado**
+(`NI`) hasta que se registre un dato confirmado; no se asigna `O+` automáticamente.
+Las fichas existentes conservan el grupo que ya tenían guardado.
 
 ## API de MediSync
 

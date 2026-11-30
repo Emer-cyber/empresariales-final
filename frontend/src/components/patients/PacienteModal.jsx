@@ -12,7 +12,7 @@ const emptyPatient = {
     telefono: '',
     email: '',
     direccion: '',
-    grupo_sanguineo: 'O+',
+    grupo_sanguineo: 'NI',
     alergias: 'Ninguna conocida',
 };
 
@@ -196,13 +196,15 @@ export const PacienteModal = ({ isOpen, onClose, onSuccess }) => {
             </select>
           </div>
           <div className="space-y-1">
-            <label className="text-sm font-bold text-slate-700">Grupo Sanguíneo</label>
+            <label htmlFor="patient-blood-group" className="text-sm font-bold text-slate-700">Grupo Sanguíneo</label>
             <select
+              id="patient-blood-group"
               name="grupo_sanguineo"
               value={formData.grupo_sanguineo}
               onChange={handleChange}
               className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm  font-semibold"
             >
+              <option value="NI">No informado</option>
               <option value="O+">O Positivo (O+)</option>
               <option value="O-">O Negativo (O-)</option>
               <option value="A+">A Positivo (A+)</option>
@@ -242,8 +244,9 @@ export const PacienteModal = ({ isOpen, onClose, onSuccess }) => {
         </div>
 
         <div className="space-y-1">
-          <label className="text-sm font-bold text-slate-700">Dirección Residencial</label>
+          <label htmlFor="patient-address" className="text-sm font-bold text-slate-700">Dirección Residencial</label>
           <input
+            id="patient-address"
             type="text"
             name="direccion"
             value={formData.direccion}

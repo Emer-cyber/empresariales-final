@@ -76,10 +76,10 @@ class DniLookupTests(APITestCase):
     @patch("clinica.dni_lookup.build_opener")
     def test_codart_result_maps_only_names_without_persisting(self, build):
         build.return_value = self.provider_response({"result":{"dni":"00000002", "first_name":"ANA MARÍA",
-            "first_last_name":"PRUEBA", "second_last_name":"FICTICIA", "photo":"not-to-return", "address":"private"}})
+            "first_last_name":"PRUEBA", "second_last_name":"FICTICIA", "photo":"not-to-return", "address":"DIRECCIÓN FICTICIA"}})
         response = self.client.post(self.url, {"dni":"00000002"}, format="json")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data, {"dni":"00000002", "nombres":"ANA MARÍA", "apellidos":"PRUEBA FICTICIA"})
+        self.assertEqual(response.data, {"dni":"00000002", "nombres":"ANA MARÍA", "apellidos":"PRUEBA FICTICIA", "direccion":"DIRECCIÓN FICTICIA"})
         self.assertEqual(Paciente.objects.count(), 1)
         request = build.return_value.open.call_args.args[0]
         self.assertEqual(request.full_url, "https://provider.invalid/dni/00000002")
@@ -103,6 +103,24 @@ class DniLookupTests(APITestCase):
     def registration_data(self, **changes):
         return {"dni":"00000001", "nombres":"Paciente", "apellidos":"Ficticio", "fecha_nacimiento":"2000-01-01",
                 "telefono":"988888888", "genero":"M", "grupo_sanguineo":"O+", **changes}
+
+    @patch("clinica.dni_lookup.build_opener")
+    def test_address_is_optional_and_blood_group_is_not_inferred(self, build):
+        for address, expected in (("CALLE FICTICIA 123","CALLE FICTICIA 123"),("",None),("-",None),
+                                  ("sin datos",None),("x"*256,None),(None,None)):
+            build.return_value = self.provider_response({"result":{"first_name":"ANA", "first_last_name":"PRUEBA",
+                "address":address, "blood_group":"O+"}})
+            response = self.client.post(self.url, {"dni":"00000002"}, format="json")
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.data.get("direccion"), expected)
+            self.assertNotIn("grupo_sanguineo", response.data)
+
+    def test_unknown_blood_group_is_not_saved_as_o_positive(self):
+        payload = self.registration_data(dni="00000002")
+        payload.pop("grupo_sanguineo")
+        response = self.client.post("/api/v1/pacientes/registrar/", payload, format="json")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["grupo_sanguineo"], "NI")
 
     @patch("clinica.dni_lookup.build_opener")
     def test_registration_reuses_existing_patient_without_provider_or_duplicate(self, build):

@@ -236,6 +236,7 @@ Tecsup Arequipa. Docente: Jean Marco Miranda Llanos.
 
 ## Consulta de DNI
 
-El registro de pacientes permite consultar nombres y apellidos por DNI mediante
-Codart, con búsqueda local previa y registro manual alternativo.
+El registro de pacientes consulta primero los datos guardados y solo usa Codart
+para DNI nuevos. Completa nombres, apellidos, fecha de nacimiento y dirección
+cuando estén disponibles, con registro manual alternativo.
 Consulta [configuración, contrato y pruebas](CONSULTA_DNI.md).

@@ -124,7 +124,7 @@ export const PacientesView = ({ onNavigate, onShowToast, currentRole = 'RECEPCIO
                       <span className="text-sm text-slate-600">{p.edad} años</span>
                       <span className="text-sm text-slate-500">•</span>
                       <span className="text-sm font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
-                        {p.grupo_sanguineo}
+                        {p.grupo_sanguineo === 'NI' ? 'No informado' : p.grupo_sanguineo}
                       </span>
                     </div>
                   </div>

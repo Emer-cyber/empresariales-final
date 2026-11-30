@@ -103,4 +103,7 @@ def lookup_dni(dni):
     birthday = birth_date(value("birth_date", "fecha_nacimiento", "fechaNacimiento", "date_of_birth"))
     if birthday:
         result["fecha_nacimiento"] = birthday
+    address = value("address", "direccion", "domicilio")
+    if address and len(address) <= 255 and address.casefold() not in ("-", "sin datos", "sin direccion", "sin dirección", "no disponible", "null", "n/a"):
+        result["direccion"] = address
     return result

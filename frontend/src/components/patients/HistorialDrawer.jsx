@@ -39,7 +39,7 @@ export const HistorialDrawer = ({ isOpen, onClose, pacienteId }) => {
       isOpen={isOpen}
       onClose={onClose}
       title={data ? `Historial Clínico: ${data.paciente.nombre_completo}` : 'Historial Clínico'}
-      subtitle={data ? `DNI: ${data.paciente.dni} | ${data.paciente.edad} años | Grupo: ${data.paciente.grupo_sanguineo}` : ''}
+      subtitle={data ? `DNI: ${data.paciente.dni} | ${data.paciente.edad} años | Grupo: ${data.paciente.grupo_sanguineo === 'NI' ? 'No informado' : data.paciente.grupo_sanguineo}` : ''}
       maxWidth="max-w-3xl"
     >
       {loading ? (
