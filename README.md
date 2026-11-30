@@ -240,3 +240,18 @@ El registro de pacientes consulta primero los datos guardados y solo usa Codart
 para DNI nuevos. Completa nombres, apellidos, fecha de nacimiento y dirección
 cuando estén disponibles, con registro manual alternativo.
 Consulta [configuración, contrato y pruebas](CONSULTA_DNI.md).
+
+## Material de sustentación
+
+Actualizado el 30 de noviembre de 2026 con gestión de usuarios, consulta de DNI,
+historial desplegable, mejoras visuales y publicación en Alwaysdata.
+
+- [Informe técnico en PDF](entregables/Informe_Tecnico_MediSync.pdf), 26 páginas.
+- [Informe editable en Word](entregables/Informe_Tecnico_MediSync.docx).
+- [Presentación editable](https://chatgpt.com/space/page_24a40a6bbbc081918c8b53eacd5c7d74), diez diapositivas; descargar `.pptx` desde el visor.
+- [Guion de los cuatro expositores](ESTRUCTURA_DIAPOSITIVAS_SUSTENTACION.md), ocho minutos.
+
+El informe documenta 71 pruebas correctas con la simulación HTTP activa y distingue
+la demostración académica de las validaciones pendientes para uso institucional.
+Con el acceso actual a Codart, nacimiento y dirección requieren ingreso manual;
+el proveedor no entrega grupo sanguíneo y las fichas nuevas usan «No informado».

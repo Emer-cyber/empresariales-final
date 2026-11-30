@@ -1,103 +1,62 @@
-# GUÍA Y ESTRUCTURA DE DIAPOSITIVAS PARA LA SUSTENTACIÓN EN VIVO (SEMANA 17)
+# Guion de sustentación de MediSync
 
-## PROYECTO FINAL: MEDISYNC (SISTEMA DE GESTIÓN CLÍNICA Y CITAS MÉDICAS)
+Actualizado el 30 de noviembre de 2026. Diez diapositivas, ocho minutos y cuatro expositores.
 
-Esta guía contiene la distribución recomendada de diapositivas (10 a 12 láminas) y el guion técnico para la defensa oral ante el docente y jurado evaluador, maximizando el puntaje en **Presentación Visual (3 pts)** y **Resolución de Preguntas (3 pts)**.
+[Abrir la presentación editable](https://chatgpt.com/space/page_24a40a6bbbc081918c8b53eacd5c7d74). Descargar PowerPoint (.pptx) desde el visor.
 
----
+| Integrante | Diapositivas | Tiempo |
+| --- | --- | --- |
+| Hade Apaza Cueva | 1–3 | 1 min 30 s |
+| Andy Cardenas Charca | 4–6 | 2 min |
+| Sebastian Vilca Banda | 7–8 | 3 min |
+| Emerson Huamani Huañahui | 9–10 | 1 min 30 s |
 
-### Diapositiva 1: Carátula Institucional
-* **Título:** MediSync: Plataforma Empresarial de Gestión Clínica y Prescripción Farmacológica
-* **Subtítulo:** Arquitectura Desacoplada con Django REST Framework y ReactJS
-* **Curso:** Desarrollo de Aplicaciones Empresariales (DAE) — Sede Arequipa
-* **Integrantes:** [Nombres y Apellidos en orden alfabético]
-* **Fecha:** Semana 17 — Noviembre de 2026
+La distribución organiza el estudio y la exposición; no atribuye autoría individual del código. Todos deben entender el flujo completo.
 
----
+## 1. Carátula
 
-### Diapositiva 2: Problemática y Oportunidad de Negocio
-* **Problema:** En policlínicos y centros médicos de Arequipa, la gestión manual o por hojas de cálculo genera:
-  1. Choques de citas y solapamiento de horarios en un mismo médico.
-  2. Extravío de antecedentes médicos y alergias de pacientes.
-  3. Prescripciones ilegibles y falta de trazabilidad en el vademécum de farmacia.
-* **Solución MediSync:** Sistema integral desacoplado que automatiza la agenda médica, previene reservas duplicadas algorítmicamente y digitaliza el historial clínico con recetas vinculadas.
+Hade Apaza Cueva. 20 segundos. Presentamos MediSync, una aplicación académica de citas y atención clínica con Django REST Framework y React, publicada en Alwaysdata. El equipo está formado por Hade Apaza Cueva, Andy Cardenas Charca, Emerson Huamani Huañahui y Sebastian Vilca Banda. Curso de Desarrollo de Aplicaciones Empresariales, Tecsup Arequipa. Docente Jean Marco Miranda Llanos. La distribución de exposición sirve para organizar el estudio y no declara autoría individual de módulos. Versión del código 0077b0c, 30 de noviembre de 2026. Repositorio https://github.com/Emer-cyber/empresariales-final. Ilustración de portada generada con IA, archivo frontend/public/images/medisync-clinic.png, sin representar a una persona ni clínica real.
 
----
+## 2. Problema y objetivo
 
-### Diapositiva 3: Arquitectura Técnica Desacoplada
-* **Gráfico de Arquitectura:** React SPA (Vite) ⟷ API REST (Django DRF) ⟷ Base de Datos Relacional.
-* **Puntos clave a exponer:**
-  - Comunicación asíncrona mediante JSON con códigos HTTP semánticos (`200 OK`, `201 Created`, `400 Bad Request`).
-  - Seguridad y CORS (`django-cors-headers`) restringido a los orígenes del frontend.
-  - Independencia de capas: el backend puede atender aplicaciones móviles o nuevos clientes web sin alterar la lógica de negocio.
+Hade. 35 segundos. El escenario plantea una clínica pequeña con agenda y antecedentes separados. El objetivo general es integrar la reserva y la atención mediante una arquitectura desacoplada. Los objetivos específicos cubren relaciones del ORM, API validada, estado React y verificación de flujos. Es un caso académico y no se atribuyen entrevistas ni mejoras medidas en un hospital real. Versión del código 0077b0c, 30 de noviembre de 2026. Fuente: informe técnico y repositorio MediSync.
 
----
+## 3. Flujo de uso y roles
 
-### Diapositiva 4: Modelo Entidad-Relación y ORM de Django
-* **Gráfico del Diagrama ER:**
-  - **1 a 1 (`OneToOneField`):** `User` ⟷ `PerfilMedico` y `CitaMedica` ⟷ `ConsultaHistorial`.
-  - **1 a N (`ForeignKey`):** `Especialidad` ⟷ `Medico`, `Paciente` ⟷ `Citas`, `Medico` ⟷ `Citas`.
-  - **N a M (`ManyToManyField` con tabla intermedia `through`):** `RecetaMedica` ⟷ `Medicamento` a través de `DetalleReceta` (almacena posología, dosis, frecuencia y duración).
-* **Integridad de datos:** `unique_together = ('medico', 'fecha', 'hora')` en la base de datos para garantizar turnos únicos.
+Hade. 35 segundos. Recepción busca y registra pacientes, reserva y confirma citas. Cada médico ve sus citas y registra la atención. Farmacia mantiene el catálogo y administración gestiona todas las cuentas desde Usuarios: crea, edita, asigna roles, activa o desactiva y cambia contraseñas. Django comprueba los permisos aunque se intente llamar la API directamente. El perfil médico se conserva al cambiar el rol para mantener sus antecedentes. La captura procede de Alwaysdata y utiliza las cuentas ficticias de demostración, sin mostrar sus claves. Versión del código 0077b0c, 30 de noviembre de 2026. Fuentes: clinica/permissions.py, user_management.py y GESTION_USUARIOS.md.
 
----
+## 4. Arquitectura desacoplada
 
-### Diapositiva 5: Back-End con Django REST Framework (DRF)
-* **ModelSerializers:** Serializadores anidados para lectura enriquecida (`medico_detalle`, `paciente_detalle`, `historial_consulta`).
-* **Validaciones a Nivel de Servidor:** Método `validate()` en el serializador que intercepta solapamientos y retorna errores claros con código `400 Bad Request`.
-* **ViewSets y Acciones Personalizadas:**
-  - `@action turnos-disponibles`: Cálculo dinámico de bloques libres según el horario del doctor.
-  - `@action registrar-atencion`: Transacción atómica que guarda la consulta, genera la receta y prescribe medicamentos.
+Andy Cardenas Charca. 35 segundos. React consume JSON de Django y el ORM accede a SQLite. En desarrollo existen los puertos 5173 y 8000. En Alwaysdata, React compilado y Django WSGI comparten HTTPS y el prefijo /medisync/. El sitio funciona sin la computadora del autor. La base persistente y la configuración privada permanecen fuera de los archivos públicos y se respaldaron antes de actualizaciones. La sesión usa cookie y CSRF en escrituras. Django consulta Codart desde el servidor y nunca publica su token en React. Versión del código 0077b0c, 30 de noviembre de 2026. Fuentes: deploy/README.md, settings.py y alwaysdata_wsgi.py. alwaysdata, Configuring Python, https://help.alwaysdata.com/en/docs/web-hosting/languages/python/configuration/.
 
----
+## 5. Relaciones del modelo de datos
 
-### Diapositiva 6: Front-End con ReactJS y "Lifting State Up"
-* **SPA Modular:** Componentes organizados por responsabilidades (`views/`, `components/booking/`, `services/`).
-* **Patrón Lifting State Up (Elevación de Estado):**
-  - El componente contenedor `AgendarCitaView` mantiene el estado compartido.
-  - Al seleccionar una especialidad en `EspecialidadPicker`, el cambio sube al contenedor, filtrando la lista de médicos en `MedicoPicker`, y luego actualizando la grilla horaria en `TurnosGrid`.
-* **Consumo de API:** Manejo de los 3 estados obligatorios: Cargando (*Skeleton Loader*), Éxito (*Toast / Datos actualizados*) y Error (*Mensaje inline descriptivo*).
+Andy. 40 segundos. Hay ocho modelos del dominio además de User y Group de Django. Especialidad agrupa médicos, Paciente tiene citas y una cita puede tener una consulta única con receta opcional. DetalleReceta resuelve la relación muchos a muchos y guarda dosis, frecuencia y días. El DNI es único y conservar su registro mantiene las referencias del historial. La migración 0003 incorpora NI, No informado, para no asignar O+ a pacientes nuevos sin información confirmada. Versión del código 0077b0c, 30 de noviembre de 2026. Fuente: clinica/models.py y migraciones. Django Models, https://docs.djangoproject.com/en/6.1/topics/db/models/.
 
----
+## 6. Reglas del backend
 
-### Diapositiva 7: Diseño UI/UX y Directivas de TasteSkill
-* **Cero Clichés de IA:** Sin degradados morados/neón artificiales ni tipografías genéricas.
-* **Paleta Armónica:** Neutros profesionales (*Slate/Zinc*) con acento técnico clínico en *Emerald*.
-* **Micro-interacciones:** Retroalimentación táctil `:active` (`scale-[0.98]`) en botones y badges semánticos por estado.
-* **Responsividad:** Adaptabilidad garantizada en computadoras, tabletas y teléfonos móviles.
+Andy. 45 segundos. scheduling.py reúne las reglas de disponibilidad y reserva. Se comprueban fechas, días, horario del médico, duración y solapamientos. Cancelar libera el turno. La atención se guarda en transaction.atomic: consulta, receta opcional, detalles y cambio de estado se confirman juntos. La prueba de rollback verifica que una falla no deje datos parciales. El bloque visible es un esquema explicativo, no una transcripción literal. Versión del código 0077b0c, 30 de noviembre de 2026. Fuentes: scheduling.py, serializers.py y views.py. Django Database transactions, https://docs.djangoproject.com/en/6.1/topics/db/transactions/.
 
----
+## 7. React y consulta de pacientes
 
-### Diapositiva 8: Demostración en Vivo (Flujo de la Demo - 3 Minutos)
-1. **Paso 1:** Mostrar el **Dashboard** con las métricas y distribución de especialidades.
-2. **Paso 2:** Ir a **"Nueva Cita"** y demostrar el *Lifting State Up*: elegir Medicina General ➔ Dr. Carlos Mendoza ➔ seleccionar fecha ➔ elegir turno libre (en verde) ➔ seleccionar paciente ➔ Guardar Cita.
-3. **Paso 3:** Ir a **"Agenda y Citas"**, confirmar la cita pendiente.
-4. **Paso 4:** Pulsar **"Atender Cita"**, redactar diagnóstico y agregar 2 medicamentos a la receta médica.
-5. **Paso 5:** Ir a **"Pacientes"**, abrir el **"Historial Clínico"** y mostrar la consulta y la receta emitida.
-6. **Paso 6:** Mostrar brevemente el **Django Admin** con los badges de estado y el `TabularInline` de la receta.
+Sebastian Vilca Banda. 45 segundos. El buscador permite nombre, apellido o DNI. En Registrar paciente, Django siempre busca primero el DNI en SQLite. Si existe, devuelve la ficha sin llamar a Codart. Solo consulta al proveedor cuando el DNI no está guardado. La interfaz completa los campos sin mensajes que revelen la procedencia. Guardar reutiliza la ficha por DNI y no la duplica. Con el acceso actual, nacimiento y dirección llegan como Data in credit, no como datos utilizables; se descartan y se completan manualmente. El grupo sanguíneo tampoco lo devuelve el proveedor y queda No informado. AgendarCitaView conserva el estado y distribuye props y callbacks. AbortController cancela búsquedas anteriores. Versión del código 0077b0c, 30 de noviembre de 2026. Fuentes: PacienteModal.jsx, PatientSearch.jsx, views.py, dni_lookup.py y CONSULTA_DNI.md. React Sharing state between components, https://react.dev/learn/sharing-state-between-components.
 
----
+## 8. Demostración en vivo
 
-### Diapositiva 9: Conclusiones Técnicas
-* Destacar las 5 conclusiones del informe (arquitectura desacoplada, validaciones ORM, transacciones atómicas con DRF, elevación de estado y diseño editorial).
+Sebastian. 2 minutos 15 segundos. Abrir https://emerson.alwaysdata.net/medisync/ en sesiones separadas de recepción y médico. Mostrar brevemente Usuarios con la cuenta administrativa sin crear cuentas innecesarias ni cambiar claves durante la exposición. 1. Buscar un paciente ficticio existente. 2. Elegir un turno futuro válido, reservar y confirmar en Agenda. 3. Entrar con el médico asignado y registrar una atención académica sin medicamentos para ahorrar tiempo. 4. Abrir el historial, contraer la consulta y explicar que solo una se abre a la vez. La fecha, médico y estado permanecen visibles. La captura de respaldo muestra el historial publicado con datos ficticios. Si solo hay cinco minutos, mostrar las capturas y hacer una reserva breve. No consultar DNI de terceros durante la demostración. Versión del código 0077b0c, 30 de noviembre de 2026. Fuente: aplicación publicada y HistorialDrawer.jsx.
 
----
+## 9. Pruebas y alcance
 
-### Diapositiva 10: Preguntas y Agradecimiento
-* Datos de contacto del equipo y enlace al repositorio GitHub.
+Emerson Huamani Huañahui. 45 segundos. El 30 de noviembre de 2026 la suite completa pasó 71 pruebas: 35 originales, 16 de usuarios, 19 de DNI y una prueba HTTP con Codart simulado. La última ejecución documentada duró unos 25 segundos. La prueba HTTP requiere levantar la simulación local de Postman; sin ella se omite explícitamente. La simulación comprueba éxito, no encontrado, credencial rechazada, cuota, HTML, servidor y timeout, sin probar la exactitud de una persona real. La aplicación está publicada en Alwaysdata. Para uso institucional faltan carga, auditoría y recuperación ensayada. Farmacia no dispensa ni descuenta stock automáticamente. Versión del código 0077b0c, 30 de noviembre de 2026. Fuentes: tests.py, test_regressions.py, test_user_management.py, test_dni_lookup.py y postman/simulations/dni.sim.yaml.
 
----
+## 10. Conclusiones
 
-## 🎯 BANCO DE PREGUNTAS TÉCNICAS FRECUENTES DEL JURADO
+Emerson. 45 segundos. MediSync integra agenda, atención e historial, gestiona usuarios con permisos del servidor y añade una consulta externa que prioriza los datos locales. El equipo puede revisar el sitio de Alwaysdata y el repositorio mostrados. Las pruebas respaldan los escenarios cubiertos, mientras que los límites del proveedor y de operación institucional quedan documentados. Todos deben poder explicar serializers, DetalleReceta, atomic, CSRF, estado compartido, prioridad de SQLite y protección de las credenciales. Versión del código 0077b0c, 30 de noviembre de 2026. Fuentes: informe actualizado, README y documentación del repositorio. Duración total propuesta de la exposición: ocho minutos.
 
-### Pregunta 1: "¿Dónde y cómo evitaron que un médico tenga dos citas a la misma hora?"
-> **Respuesta:** *"Lo implementamos en dos niveles de seguridad: primero a nivel de base de datos con la restricción `unique_together = ('medico', 'fecha', 'hora')` en el modelo `CitaMedica`; y segundo, a nivel del serializador DRF en el método `validate()`, donde consultamos la existencia de citas activas excluyendo las canceladas, retornando un código de error semántico `400 Bad Request` antes de que se produzca una excepción de base de datos."*
+## Preparación de la demostración
 
-### Pregunta 2: "¿Dónde aplicaron el patrón 'Lifting State Up' en React?"
-> **Respuesta:** *"Lo aplicamos en la vista `AgendarCitaView`. Los componentes `EspecialidadPicker`, `MedicoPicker` y `TurnosGrid` no tienen estado propio aislado; emiten callbacks al padre con el ID seleccionado. El componente padre centraliza el estado y le pasa a `MedicoPicker` los doctores filtrados, y a `TurnosGrid` el horario disponible. Así logramos un flujo unidireccional desacoplado y reactivo."*
-
-### Pregunta 3: "¿Por qué usaron un modelo intermedio en el ManyToMany de Receta y Medicamento?"
-> **Respuesta:** *"Porque una relación de muchos a muchos simple solo relaciona los IDs primarios. En un entorno médico real, la prescripción requiere atributos propios de la transacción: dosis (ej. 1 tableta), frecuencia (ej. cada 8 horas) y duración (ej. 5 días). Por ello creamos el modelo `DetalleReceta` y lo vinculamos mediante el parámetro `through='DetalleReceta'` en el `ManyToManyField`."*
-
-### Pregunta 4: "¿Cómo gestionaron los 3 estados de las peticiones en React?"
-> **Respuesta:** *"En el servicio centralizado `api.js` y en los componentes usamos hooks `useState` (`loading`, `error`, `data`). Mientras la promesa de Axios está pendiente, mostramos un componente `SkeletonLoader` que respeta la forma de la tabla; si la promesa se rechaza, mostramos una alerta contextual con el mensaje extraído del servidor; y al resolverse con éxito, renderizamos los datos y disparamos notificaciones tipo Toast."*
+- Comprobar las sesiones de administración, recepción y médico antes de exponer.
+- Usar pacientes ficticios y un turno futuro válido. Tener capturas como respaldo.
+- No cambiar contraseñas ni consultar documentos de terceros durante la exposición.
+- Si solo hay cinco minutos, reducir la demostración a una reserva y explicar el historial con la captura.
+- Revisar las preguntas del anexo del informe: serializers, DetalleReceta, atomic, CSRF, props, prioridad de la base local y límites del proveedor.

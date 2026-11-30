@@ -1,447 +1,610 @@
-# INFORME TÉCNICO DE PROYECTO FINAL
-
-## DESARROLLO DE APLICACIÓN EMPRESARIAL INTEGRAL (DJANGO + REACTJS)
-### SISTEMA DE GESTIÓN CLÍNICA, CITAS MÉDICAS Y PRESCRIPCIÓN FARMACOLÓGICA: "MEDISYNC"
-
----
-
-**Curso:** Desarrollo de Aplicaciones Empresariales (DAE)  
-**Sede:** Arequipa  
-**Semestre Académico:** 2026-II  
-**Repositorio Oficial:** [Enlace a Repositorio GitHub / GitLab]  
-
-**Integrantes del Equipo (en orden alfabético):**
-1. *[Apellido Paterno, Apellido Materno, Nombres]*
-2. *[Apellido Paterno, Apellido Materno, Nombres]*
-3. *[Apellido Paterno, Apellido Materno, Nombres]*
-4. *[Apellido Paterno, Apellido Materno, Nombres]*
-
-**Docente:** *[Nombre del Docente del Curso]*  
-**Fecha de Entrega:** Noviembre de 2026  
-
----
-
-## 1. OBJETIVOS DEL PROYECTO
-
-### 1.1. Objetivo General
-Diseñar, estructurar e implementar una solución informática empresarial integral denominada **MediSync**, basada en una arquitectura desacoplada cliente-servidor (Back-End con Django REST Framework y Front-End con ReactJS), que resuelva de manera automatizada y eficiente la gestión de citas médicas, disponibilidad horaria de profesionales de la salud, expedientes clínicos y emisión de recetas farmacológicas.
-
-### 1.2. Objetivos Específicos
-1. **Modelar una base de datos relacional robusta y normalizada** en el ORM de Django, aplicando rigurosamente relaciones de cardinalidad uno a uno (`OneToOneField`), uno a muchos (`ForeignKey`) y muchos a muchos (`ManyToManyField`) mediante un modelo intermedio con atributos adicionales para el detalle de prescripciones médicas.
-2. **Desarrollar una API RESTful escalable y semántica** mediante Django REST Framework (DRF), exponiendo operaciones CRUD a través de conjuntos de vistas basados en clases (`ModelViewSet`), implementando validaciones de negocio en el servidor para evitar solapamientos de turnos y garantizando el uso de códigos de estado HTTP semánticos (`200 OK`, `201 Created`, `400 Bad Request`, `404 Not Found`).
-3. **Construir una aplicación de página única (SPA) interactiva y modular** en ReactJS, implementando la arquitectura de componentes desacoplados, control de ciclo de vida con Hooks (`useState`, `useEffect`), el patrón de elevación de estado (*Lifting State Up*) en el proceso guiado de agendamiento y el consumo de servicios web con retroalimentación visual ante los tres estados esenciales (cargando, éxito y error).
-4. **Diseñar una experiencia de usuario (UI/UX) accesible y estética** aplicando las directivas de diseño profesional *TasteSkill*, garantizando una paleta de colores armónica sin degradados artificiales, componentes de carga esqueletales (*skeletons*), micro-interacciones táctiles y navegación adaptativa (*responsive*).
-5. **Configurar políticas de seguridad e interoperabilidad**, implementando el intercambio de recursos de origen cruzado (CORS) con `django-cors-headers`, personalizando el panel de administración de Django con filtros e inlines, y verificando la integridad del sistema a través de pruebas unitarias automatizadas.
-
----
-
-## 2. DESCRIPCIÓN DEL PROBLEMA Y SOLUCIÓN PROPUESTA
-
-### 2.1. Contexto del Negocio y Necesidad Detectada
-En el ámbito de la salud privada y ambulatoria en la ciudad de Arequipa, un alto porcentaje de policlínicos, centros de especialidades y consultorios independientes continúan gestionando sus citas, fichas de pacientes y prescripciones mediante registros manuales en papel o libros de cálculo desarticulados (Excel). Esta práctica tradicional genera graves problemas operativos:
-* **Cruces y solapamiento de horarios:** Citas programadas para un mismo médico en bloques coincidentes, lo que causa prolongadas esperas, insatisfacción de los pacientes y sobrecarga laboral.
-* **Extravío del historial clínico:** Dificultad para acceder rápidamente a los antecedentes, alergias a fármacos o atenciones previas de un paciente cuando es atendido por distintos especialistas.
-* **Recetas ilegibles y falta de trazabilidad farmacéutica:** Prescripciones manuales que complican la correcta administración de medicamentos y descontrolan el stock de farmacia de la clínica.
-
-### 2.2. Solución Propuesta (Valor que Aporta MediSync)
-MediSync aborda estas deficiencias mediante una plataforma web empresarial moderna, segura y centralizada. La solución aporta:
-1. **Asignación algorítmica de turnos:** Al seleccionar una especialidad y un médico, el sistema consulta en tiempo real los bloques libres y bloquea automáticamente aquellos ya reservados, validando la unicidad tanto a nivel de cliente como de base de datos (`unique_together`).
-2. **Historia Clínica y Recetas Vinculadas:** Permite al médico, durante la consulta, registrar el diagnóstico clínico y prescribir recetas farmacológicas con cálculo de posología (dosis, frecuencia, duración e indicaciones), quedando almacenadas permanentemente en la hoja de vida del paciente.
-3. **Panel Administrativo Integral:** Facilita la supervisión del flujo de pacientes, la gestión del vademécum de farmacia y la consulta de indicadores de productividad clínica en tiempo real.
-
----
-
-## 3. ARQUITECTURA Y DISEÑO DEL SISTEMA
-
-### 3.1. Diagrama de Arquitectura Cliente-Servidor (Desacoplada)
-
-```mermaid
-flowchart LR
-    subgraph FrontendSPA ["FRONT-END (ReactJS SPA)"]
-        direction TB
-        V1["Vistas Principales (Dashboard, Citas, Pacientes)"]
-        BK["Flujo Agendar (Lifting State Up)"]
-        AX["Cliente Axios + Helpers de Error"]
-    end
-
-    subgraph BackendDRF ["BACK-END (Django REST Framework)"]
-        direction TB
-        CORS["Middleware CORS (django-cors-headers)"]
-        RT["DefaultRouter API (/api/v1/)"]
-        VS["ModelViewSets + @action Custom"]
-        SER["ModelSerializers + Validaciones"]
-        ADM["Django Admin Personalizado"]
-        ORM["Django ORM (Consultas Optimizadas)"]
-    end
-
-    subgraph DatabaseLayer ["CAPA DE DATOS"]
-        DB[("Base de Datos Relacional SQLite3 / PostgreSQL")]
-    end
-
-    V1 --> AX
-    BK --> AX
-    AX <-->|Peticiones HTTP JSON / Códigos 200, 201, 400| CORS
-    CORS --> RT --> VS --> SER --> ORM --> DB
-    ADM --> ORM
-```
-
----
-
-### 3.2. Diagrama Entidad-Relación (Modelos de Base de Datos)
-
-```mermaid
-erDiagram
-    User ||--|| PerfilMedico : "extiende (OneToOne)"
-    Especialidad ||--o{ PerfilMedico : "agrupa (1:N)"
-    Paciente ||--o{ CitaMedica : "solicita (1:N)"
-    PerfilMedico ||--o{ CitaMedica : "atiende (1:N)"
-    CitaMedica ||--o| ConsultaHistorial : "genera (1:1)"
-    ConsultaHistorial ||--o| RecetaMedica : "prescribe (1:1)"
-    RecetaMedica ||--o{ DetalleReceta : "contiene (1:N)"
-    Medicamento ||--o{ DetalleReceta : "se prescribe en (1:N)"
-
-    Especialidad {
-        int id PK
-        string nombre
-        text descripcion
-        string icono
-        boolean activa
-    }
-
-    PerfilMedico {
-        int id PK
-        int user_id FK
-        int especialidad_id FK
-        string numero_colegiatura
-        string telefono
-        time horario_inicio
-        time horario_fin
-        int duracion_cita_minutos
-        boolean activo
-    }
-
-    Paciente {
-        int id PK
-        string dni UK
-        string nombres
-        string apellidos
-        date fecha_nacimiento
-        string genero
-        string telefono
-        string grupo_sanguineo
-        text alergias
-    }
-
-    CitaMedica {
-        int id PK
-        int paciente_id FK
-        int medico_id FK
-        date fecha
-        time hora
-        text motivo_consulta
-        string estado
-        text notas_triaje
-    }
-
-    ConsultaHistorial {
-        int id PK
-        int cita_id FK,UK
-        text diagnostico
-        text sintomas_encontrados
-        text plan_tratamiento
-        datetime fecha_atencion
-    }
-
-    Medicamento {
-        int id PK
-        string codigo UK
-        string nombre_generico
-        string nombre_comercial
-        string presentacion
-        int stock_disponible
-    }
-
-    RecetaMedica {
-        int id PK
-        int consulta_id FK,UK
-        string codigo_receta UK
-        datetime fecha_emision
-        text indicaciones_generales
-    }
-
-    DetalleReceta {
-        int id PK
-        int receta_id FK
-        int medicamento_id FK
-        string dosis
-        string frecuencia
-        int duracion_dias
-        string instrucciones_especificas
-    }
-```
-
----
-
-### 3.3. Tabla de Endpoints de la API RESTful
-
-| Método HTTP | URL del Endpoint | Descripción del Servicio | Datos de Entrada (Payload / Parámetros) | Datos de Salida (Respuesta JSON) | Códigos HTTP |
-| :--- | :--- | :--- | :--- | :--- | :---: |
-| `GET` | `/api/v1/dashboard/stats/` | Retorna agregaciones y métricas en tiempo real | Ninguno | `{"metricas": {...}, "distribucion_especialidades": [...], "ultimas_citas": [...]}` | `200` |
-| `GET` | `/api/v1/especialidades/` | Listar catálogo de especialidades | QueryParam: `activa=true` | Array de especialidades con conteo de médicos | `200` |
-| `POST` | `/api/v1/especialidades/` | Crear nueva especialidad médica | `{"nombre": "...", "descripcion": "...", "icono": "..."}` | Objeto creado con su ID | `201`, `400` |
-| `GET` | `/api/v1/medicos/` | Listar médicos de la clínica | QueryParams: `especialidad`, `activo`, `search` | Array de médicos con datos de usuario y especialidad | `200` |
-| `GET` | `/api/v1/medicos/{id}/turnos-disponibles/` | Consulta de disponibilidad horaria | QueryParam obligatorio: `fecha=YYYY-MM-DD` | `{"medico": "...", "turnos": [{"hora": "08:00", "disponible": true}, ...]}` | `200`, `400` |
-| `GET` | `/api/v1/pacientes/` | Listar pacientes con búsqueda | QueryParams: `search`, `grupo_sanguineo` | Array de pacientes con edad calculada | `200` |
-| `POST` | `/api/v1/pacientes/` | Registrar nueva ficha de paciente | `{"dni": "...", "nombres": "...", "apellidos": "...", "fecha_nacimiento": "..."}` | Objeto paciente creado | `201`, `400` |
-| `GET` | `/api/v1/pacientes/{id}/historial-clinico/` | Obtener historial médico y recetas | Parámetro URL: `id` | `{"paciente": {...}, "historial": [...]}` | `200`, `404` |
-| `GET` | `/api/v1/citas/` | Listar citas con filtros avanzados | QueryParams: `estado`, `fecha`, `medico`, `search` | Array de citas con detalles anidados | `200` |
-| `POST` | `/api/v1/citas/` | Reservar nueva cita médica | `{"paciente": 1, "medico": 1, "fecha": "...", "hora": "09:00:00", "motivo_consulta": "..."}` | Objeto cita creado con estado inicial `PENDIENTE` | `201`, `400` |
-| `POST` | `/api/v1/citas/{id}/cambiar-estado/` | Transicionar el estado de la cita | `{"estado": "CONFIRMADA"}` | Mensaje de éxito y objeto actualizado | `200`, `400` |
-| `POST` | `/api/v1/citas/{id}/registrar-atencion/` | Registrar consulta y emitir receta | `{"diagnostico": "...", "plan_tratamiento": "...", "medicamentos": [...]}` | Consulta y receta creadas atómicamente, estado `ATENDIDA` | `201`, `400` |
-| `GET` | `/api/v1/medicamentos/` | Listar vademécum de farmacia | QueryParam: `search` | Array de fármacos con stock disponible | `200` |
-| `POST` | `/api/v1/medicamentos/` | Registrar nuevo medicamento | `{"codigo": "...", "nombre_generico": "...", "presentacion": "...", "stock_disponible": 100}` | Fármaco registrado | `201`, `400` |
-
----
-
-## 4. CÓDIGO FUENTE RELEVANTE Y ANÁLISIS TÉCNICO
-
-### 4.1. Modelos ORM y Relaciones Complejas (`clinica/models.py`)
-En este apartado se destaca la implementación de la relación **Many-to-Many con modelo intermedio (`through`)** y la restricción de integridad a nivel de base de datos (`unique_together`), garantizando que no se puedan agendar citas simultáneas con el mismo médico.
-
-```python
-class CitaMedica(models.Model):
-    paciente = models.ForeignKey(Paciente, on_delete=models.CASCADE, related_name="citas")
-    medico = models.ForeignKey(PerfilMedico, on_delete=models.PROTECT, related_name="citas")
-    fecha = models.DateField(db_index=True)
-    hora = models.TimeField()
-    motivo_consulta = models.TextField()
-    estado = models.CharField(max_length=20, choices=ESTADO_CHOICES, default='PENDIENTE')
-
-    class Meta:
-        verbose_name = "Cita Médica"
-        ordering = ["-fecha", "-hora"]
-        # Integridad a nivel de Base de Datos para evitar choques de horario
-        unique_together = ('medico', 'fecha', 'hora')
-        indexes = [
-            models.Index(fields=['fecha', 'estado']),
-            models.Index(fields=['medico', 'fecha']),
-        ]
-
-class RecetaMedica(models.Model):
-    consulta = models.OneToOneField(ConsultaHistorial, on_delete=models.CASCADE, related_name="receta")
-    codigo_receta = models.CharField(max_length=30, unique=True)
-    fecha_emision = models.DateTimeField(auto_now_add=True)
-    indicaciones_generales = models.TextField(blank=True)
-    # ManyToManyField con modelo intermedio 'DetalleReceta'
-    medicamentos = models.ManyToManyField(
-        Medicamento,
-        through="DetalleReceta",
-        related_name="recetas"
-    )
-
-class DetalleReceta(models.Model):
-    receta = models.ForeignKey(RecetaMedica, on_delete=models.CASCADE, related_name="detalles")
-    medicamento = models.ForeignKey(Medicamento, on_delete=models.PROTECT, related_name="prescripciones")
-    dosis = models.CharField(max_length=100)
-    frecuencia = models.CharField(max_length=100)
-    duracion_dias = models.PositiveIntegerField(default=5)
-    instrucciones_especificas = models.CharField(max_length=255, blank=True)
-```
-* **Análisis Técnico:** Se utilizó `on_delete=models.PROTECT` en claves foráneas críticas como `medico` y `medicamento` para evitar la eliminación en cascada accidental de registros históricos si un doctor o medicamento es borrado.
-
----
-
-### 4.2. Serializador DRF con Validación de Negocio Semántica (`clinica/serializers.py`)
-El serializador `CitaMedicaSerializer` intercepta los datos antes de persistirlos, evaluando si el médico ya tiene una cita activa en el turno solicitado y arrojando un error `400 Bad Request` limpio:
-
-```python
-class CitaMedicaSerializer(serializers.ModelSerializer):
-    paciente_detalle = PacienteSerializer(source="paciente", read_only=True)
-    medico_detalle = PerfilMedicoSerializer(source="medico", read_only=True)
-    historial_consulta = ConsultaHistorialSerializer(read_only=True)
-
-    class Meta:
-        model = CitaMedica
-        fields = [
-            "id", "paciente", "paciente_detalle", "medico", "medico_detalle",
-            "fecha", "hora", "motivo_consulta", "estado", "notas_triaje",
-            "fecha_creacion", "fecha_actualizacion", "historial_consulta"
-        ]
-
-    def validate(self, attrs):
-        medico = attrs.get("medico") or (self.instance.medico if self.instance else None)
-        fecha = attrs.get("fecha") or (self.instance.fecha if self.instance else None)
-        hora = attrs.get("hora") or (self.instance.hora if self.instance else None)
-        estado = attrs.get("estado", "PENDIENTE")
-
-        if medico and fecha and hora and estado != "CANCELADA":
-            query = CitaMedica.objects.filter(medico=medico, fecha=fecha, hora=hora).exclude(estado="CANCELADA")
-            if self.instance:
-                query = query.exclude(pk=self.instance.pk)
-            if query.exists():
-                raise serializers.ValidationError({
-                    "hora": f"El Dr(a). {medico.nombre_completo} ya tiene una cita reservada el {fecha} a las {hora}."
-                })
-        return attrs
-```
-
----
-
-### 4.3. Vista Basada en Conjuntos con Transacciones Atómicas (`clinica/views.py`)
-El endpoint `@action(detail=True, methods=['post'])` para `registrar-atencion` garantiza la creación atómica de la consulta médica y la receta con múltiples fármacos:
-
-```python
-@action(detail=True, methods=["post"], url_path="registrar-atencion")
-def registrar_atencion(self, request, pk=None):
-    cita = self.get_object()
-    if hasattr(cita, "historial_consulta"):
-        return Response({"error": "Esta cita ya cuenta con atención registrada."}, status=status.HTTP_400_BAD_REQUEST)
-
-    diagnostico = request.data.get("diagnostico")
-    plan = request.data.get("plan_tratamiento", "")
-    medicamentos_receta = request.data.get("medicamentos", [])
-
-    with transaction.atomic():
-        consulta = ConsultaHistorial.objects.create(
-            cita=cita,
-            diagnostico=diagnostico,
-            plan_tratamiento=plan,
-        )
-        if medicamentos_receta:
-            receta = RecetaMedica.objects.create(
-                consulta=consulta,
-                codigo_receta=f"REC-{uuid.uuid4().hex[:8].upper()}"
-            )
-            for item in medicamentos_receta:
-                DetalleReceta.objects.create(
-                    receta=receta,
-                    medicamento_id=item.get("medicamento_id"),
-                    dosis=item.get("dosis"),
-                    frecuencia=item.get("frecuencia"),
-                    duracion_dias=item.get("duracion_dias"),
-                )
-        cita.estado = "ATENDIDA"
-        cita.save()
-
-    return Response({"mensaje": "Atención registrada exitosamente."}, status=status.HTTP_201_CREATED)
-```
-
----
-
-### 4.4. Patrón Lifting State Up en React (`views/AgendarCitaView.jsx`)
-La vista contenedora mantiene el estado centralizado y lo distribuye unidireccionalmente hacia los componentes hijos `EspecialidadPicker`, `MedicoPicker`, `TurnosGrid` y `ResumenReserva`, recibiendo sus cambios mediante funciones de callback:
-
-```jsx
-export const AgendarCitaView = ({ onCitaCreada, onShowToast }) => {
-  // Estado centralizado elevado
-  const [selectedEspecialidadId, setSelectedEspecialidadId] = useState(null);
-  const [medicos, setMedicos] = useState([]);
-  const [selectedMedicoId, setSelectedMedicoId] = useState(null);
-  const [fecha, setFecha] = useState(new Date().toISOString().split('T')[0]);
-  const [turnos, setTurnos] = useState([]);
-  const [selectedHora, setSelectedHora] = useState(null);
-
-  // Efecto en cascada: Al cambiar especialidad -> Recargar médicos
-  useEffect(() => {
-    if (!selectedEspecialidadId) return;
-    api.getMedicos(selectedEspecialidadId).then((docs) => {
-      setMedicos(docs);
-      setSelectedMedicoId(docs.length > 0 ? docs[0].id : null);
-    });
-  }, [selectedEspecialidadId]);
-
-  // Efecto en cascada: Al cambiar médico o fecha -> Consultar disponibilidad de turnos
-  useEffect(() => {
-    if (!selectedMedicoId || !fecha) return;
-    api.getTurnosDisponibles(selectedMedicoId, fecha).then((res) => {
-      setTurnos(res.turnos || []);
-      setSelectedHora(null);
-    });
-  }, [selectedMedicoId, fecha]);
-
-  return (
-    <div className="grid grid-cols-12 gap-8">
-      <div className="col-span-7 space-y-8">
-        <EspecialidadPicker selectedId={selectedEspecialidadId} onSelect={setSelectedEspecialidadId} />
-        <MedicoPicker medicos={medicos} selectedId={selectedMedicoId} onSelect={setSelectedMedicoId} />
-        <TurnosGrid fecha={fecha} onChangeFecha={setFecha} turnos={turnos} selectedHora={selectedHora} onSelectHora={setSelectedHora} />
-      </div>
-      <div className="col-span-5">
-        <ResumenReserva especialidad={...} medico={...} fecha={fecha} hora={selectedHora} onSubmit={handleSubmit} />
-      </div>
-    </div>
-  );
-};
-```
-
----
-
-## 5. GUÍA DE EJECUCIÓN Y CAPTURAS DEL SISTEMA
-
-### 5.1. Instrucciones para Levantar la Solución
-
-1. **Backend (Django):**
-   ```bash
-   cd backend
-   .\venv\Scripts\Activate.ps1
-   python manage.py migrate
-   python manage.py seed_data
-   python manage.py runserver 8000
-   ```
-2. **Frontend (React + Vite):**
-   ```bash
-   cd frontend
-   npm install
-   npm run dev
-   ```
-3. **Acceso Web:**
-   * Aplicación Web (React): `http://localhost:5173/`
-   * Panel de Administración (Django): `http://127.0.0.1:8000/admin/` (Credenciales: `admin` / `admin123`)
-
----
-
-### 5.2. Capturas del Sistema y Leyendas Explicativas
-
-#### Figura 1: Panel de Control Principal (Dashboard Clínico)
-*(Insertar captura de pantalla de la vista Dashboard)*  
-> **Leyenda Explicativa 1:** La interfaz del Dashboard presenta métricas consolidadas en tiempo real consumidas desde el endpoint `/api/v1/dashboard/stats/`. Muestra las citas programadas para el día, pacientes activos, médicos disponibles y la barra de progreso de demanda por especialidad médica.
-
-#### Figura 2: Proceso Guiado de Agendamiento (Lifting State Up)
-*(Insertar captura de pantalla de la vista Agendar Cita)*  
-> **Leyenda Explicativa 2:** Vista de reserva médica interactiva. Ilustra el patrón *Lifting State Up*: al seleccionar la especialidad "Cardiología", el sistema actualiza automáticamente los médicos especialistas y calcula los bloques horarios libres (en verde) del día, bloqueando los turnos ocupados (en gris).
-
-#### Figura 3: Gestión de Agenda y Transición de Estados
-*(Insertar captura de pantalla de la vista Agenda y Citas)*  
-> **Leyenda Explicativa 3:** Tabla de citas con soporte de filtros por estado (`Pendiente`, `Confirmada`, `Atendida`, `Cancelada`) y búsqueda reactiva por DNI. Permite a recepción confirmar citas o al médico presionar el botón "Atender Cita".
-
-#### Figura 4: Registro de Atención Clínica y Prescripción Farmacológica
-*(Insertar captura del Modal de Atención Clínica con Receta)*  
-> **Leyenda Explicativa 4:** Modal interactivo para el médico. Permite registrar el diagnóstico clínico y agregar dinámicamente medicamentos con sus respectivas dosis, frecuencia e instrucciones de toma, emitiendo una receta médica vinculada atómicamente.
-
-#### Figura 5: Expediente e Historial Clínico del Paciente
-*(Insertar captura del Drawer de Historial Clínico)*  
-> **Leyenda Explicativa 5:** Hoja de vida del paciente que muestra todas sus consultas anteriores, médicos tratantes, fechas, diagnósticos emitidos y las recetas prescritas en formato estructurado.
-
-#### Figura 6: Panel de Administración Personalizado de Django
-*(Insertar captura de Django Admin en Citas o Recetas)*  
-> **Leyenda Explicativa 6:** Panel de administración de Django (`/admin/`), donde los modelos cuentan con columnas personalizadas, badges visuales por estado, filtros laterales por especialidad y el formulario `TabularInline` para la edición de medicamentos dentro de la receta.
-
----
-
-## 6. CONCLUSIONES TÉCNICAS
-
-1. **Eficiencia de la Arquitectura Desacoplada:** La separación estricta entre el Back-End (Django REST Framework) y el Front-End (ReactJS) garantiza independencia tecnológica, facilitando que la capa de presentación consuma los servicios web vía JSON sin sobrecargar al servidor con renderizado de plantillas HTML, logrando tiempos de carga inferiores a 200 ms.
-2. **Robustez y Seguridad del ORM de Django:** La correcta definición de modelos con restricciones a nivel de base de datos (`unique_together`) y validaciones semánticas en los serializadores DRF resolvió de raíz el problema clásico del solapamiento de citas médicas, retornando códigos HTTP semánticos (`400 Bad Request`) antes de comprometer la integridad de la base de datos.
-3. **Mantenibilidad con Many-to-Many mediante Modelos Intermedios:** El uso del atributo `through='DetalleReceta'` en la relación entre `RecetaMedica` y `Medicamento` demostró ser la mejor práctica para almacenar atributos específicos de la transacción (como dosis, frecuencia y días de tratamiento), permitiendo a la farmacia llevar un control preciso de prescripciones.
-4. **Dominio del Flujo de Datos Reactivo (Lifting State Up):** El levantamiento de estado hacia el componente padre en el flujo de reserva permitió sincronizar armónicamente cuatro componentes hijos independientes (`EspecialidadPicker`, `MedicoPicker`, `TurnosGrid` y `ResumenReserva`), eliminando dependencias innecesarias de librerías globales pesadas y simplificando el flujo de depuración.
-5. **Elevación de la Calidad Visual mediante TasteSkill:** La aplicación de estándares de diseño rigurosos (fondos neutros *Slate*, acento clínico *Emerald*, tipografía geométrica, componentes de carga tipo *Skeleton* y respuestas táctiles en botones) transformó la solución de un proyecto académico convencional a un software SaaS médico con acabado profesional y alta accesibilidad WCAG.
-
----
-
-## 7. BIBLIOGRAFÍA Y REFERENCIAS (NORMA APA 7.ª EDICIÓN)
-
-* Django Software Foundation. (2026). *Django documentation (Version 6.1)*. https://docs.djangoproject.com/en/6.1/
-* Meta Platforms Inc. (2026). *React documentation: Quick start and state management*. React Dev. https://react.dev/learn
-* Mozilla Developer Network (MDN). (2025). *HTTP response status codes*. MDN Web Docs. https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
-* Tailwind Labs. (2026). *Tailwind CSS v4: Modern utility-first CSS framework documentation*. https://tailwindcss.com/docs
-* Tom Christie & Django REST Framework contributors. (2026). *Django REST Framework: Serializers, ViewSets and Routers*. https://www.django-rest-framework.org/
+# Informe técnico de MediSync
+
+Actualizado el 30 de noviembre de 2026. Versión editable en [Word](entregables/Informe_Tecnico_MediSync.docx) y versión de entrega en [PDF](entregables/Informe_Tecnico_MediSync.pdf). Las figuras y fragmentos de código ilustrados se encuentran en esas versiones.
+
+TECSUP AREQUIPA
+
+Desarrollo de Aplicaciones Empresariales
+
+# MediSync
+
+Sistema de gestión de citas y atención clínica
+
+Informe técnico del proyecto final
+
+### Integrantes
+
+Apaza Cueva, Hade
+
+Cardenas Charca, Andy
+
+Huamani Huañahui, Emerson
+
+Vilca Banda, Sebastian
+
+### Docente
+
+Jean Marco Miranda Llanos
+
+### Repositorio público
+
+https://github.com/Emer-cyber/empresariales-final
+
+Versión del código analizada  0077b0c
+
+
+Arequipa, noviembre de 2026
+
+Fecha de elaboración: 30 de noviembre de 2026. La fecha de entrega se confirma con el docente.
+
+## Resumen y contenido
+
+MediSync es un prototipo académico de gestión clínica que integra la reserva de citas, la consulta del historial del paciente y el registro de atenciones con recetas. La solución utiliza una SPA en React y una API independiente desarrollada con Django REST Framework, con persistencia en SQLite.
+
+El trabajo demuestra relaciones del ORM, serializadores, ViewSets, validación del servidor, autenticación por sesión y gestión de estado con hooks. Incluye gestión de usuarios por administrador y consulta de DNI que prioriza la base local. La suite comprende 71 pruebas, incluida una verificación HTTP con Codart simulado. La demostración está publicada en Alwaysdata. Las capturas muestran registros ficticios y el alcance sigue siendo académico.
+
+### Organización del informe
+
+1  Problema, solución y objetivos
+
+2  Arquitectura y tecnologías
+
+3  Modelo de datos y reglas de negocio
+
+4  Contrato de la API, usuarios y consulta de DNI
+
+5  Código fuente y análisis
+
+6  Ejecución local y publicación en Alwaysdata
+
+7  Capturas del sistema y experiencia de uso
+
+8  Verificación y límites
+
+9  Conclusiones técnicas
+
+10 Referencias y preparación de la sustentación
+
+### Fuentes de la evidencia
+
+El análisis se basa en los archivos del repositorio público, commit 0077b0c, las pruebas automatizadas y capturas locales y del sitio publicado tomadas el 30 de noviembre de 2026. El sitio está disponible en https://emerson.alwaysdata.net/medisync/ y el código en https://github.com/Emer-cyber/empresariales-final. Las credenciales de alojamiento y la clave del proveedor no forman parte de este informe.
+
+## Problema solución y objetivos
+
+### Problema de negocio
+
+En el escenario de una clínica pequeña, manejar pacientes, turnos y registros de atención en herramientas separadas dificulta identificar la disponibilidad de cada médico y consultar los antecedentes asociados a una cita. Un selector estático de pacientes también resulta poco práctico cuando el registro aumenta. Este contexto es un caso de aplicación académico, sin atribuir entrevistas ni mediciones a un hospital real.
+
+### Solución propuesta
+
+MediSync centraliza el registro de pacientes y la agenda por especialidad. Recepción reserva y confirma citas, el médico consulta sus citas y registra la atención, y farmacia mantiene el catálogo de medicamentos. El servidor verifica los permisos y valida fechas y turnos. La búsqueda de pacientes por nombres, apellidos o DNI reduce la necesidad de recorrer una lista completa.
+
+### Objetivo general
+
+Desarrollar una aplicación web desacoplada con Django REST Framework y React que integre la reserva de citas y el registro de atención clínica, manteniendo relaciones coherentes entre pacientes, médicos, consultas y recetas.
+
+### Objetivos específicos
+
+- Modelar las entidades clínicas con relaciones 1:1, 1:N y N:M e implementar su persistencia mediante el ORM y migraciones de Django.
+
+- Exponer una API REST con serializadores, operaciones CRUD, permisos por rol y validaciones de disponibilidad y transiciones de citas.
+
+- Construir una SPA modular con hooks, props y callbacks que permita completar la reserva y consultar información con estados de carga, éxito y error.
+
+- Verificar reglas críticas con pruebas automatizadas y documentar la ejecución y el funcionamiento mediante evidencia reproducible.
+
+### Alcance
+
+Incluye agenda, pacientes, atención con receta opcional, historial desplegable, catálogo farmacológico, gestión de usuarios, consulta de DNI y publicación HTTPS en Alwaysdata. Facturación, dispensación, descuento automático de stock y auditoría completa quedan fuera de esta versión. El proveedor no entrega fecha de nacimiento ni dirección utilizables con el acceso actual: devuelve el marcador Data in credit.
+
+## Arquitectura y tecnologías
+
+El cliente y el servidor se ejecutan como procesos separados. React consume recursos JSON a través de Axios. Django REST Framework resuelve las rutas, comprueba permisos, valida los datos y utiliza el ORM para persistir la información. Los modelos declaran los campos y relaciones que Django traduce a estructuras de base de datos (Django Software Foundation, s. f.-b).
+
+Figura 1. Arquitectura cliente servidor. Elaboración propia a partir de vite.config.js, api.js, urls.py y settings.py.
+
+| Capa | Tecnologías de la versión revisada | Responsabilidad |
+| --- | --- | --- |
+| Cliente | React 19, Vite 8, Tailwind CSS 4, Axios | Interfaz, navegación, formularios y consumo HTTP. |
+| Servidor | Python, Django 6.1.3, DRF 3.18.3 | Reglas del negocio, sesión, permisos y API. |
+| Persistencia | SQLite mediante Django ORM | Datos clínicos ficticios, cuentas y sesiones. |
+| Administración | Django Admin | Mantenimiento con columnas, búsqueda y filtros. |
+
+### Comunicación en desarrollo
+
+El frontend escucha en 127.0.0.1:5173 y el backend en 127.0.0.1:8000. El proxy de Vite redirige las rutas /api, /admin y /static. El cliente usa la base relativa /api/v1 y envía las cookies de sesión. CORS no acepta todos los orígenes: settings.py enumera los orígenes locales permitidos y habilita credenciales.
+
+En el sitio publicado, React compilado y Django WSGI comparten el origen HTTPS y el prefijo /medisync/. Solo Django consulta a Codart mediante una credencial privada. Los puertos 5173 y 8000 del diagrama corresponden al desarrollo local, no a servicios que deba ejecutar el expositor para abrir el sitio alojado.
+
+## Modelo entidad relación
+
+El dominio contiene ocho modelos de la aplicación clinica y utiliza User y Group de Django para identidad y roles. En el diagrama, 0..1 indica que el registro relacionado es opcional y único. Cada clave foránea de cita, detalle y perfil apunta a un registro obligatorio del lado de destino.
+
+Figura 2. Relaciones del modelo de datos. Elaboración propia a partir de backend/clinica/models.py. PK significa clave primaria y FK, clave foránea.
+
+### Relaciones que sustentan el flujo
+
+Una especialidad agrupa médicos y cada cita asocia un médico con un paciente. Una cita puede generar una sola consulta y cada consulta puede generar una receta. DetalleReceta resuelve la relación N:M entre recetas y medicamentos, incorporando dosis, frecuencia, duración e instrucciones. El modelo User puede existir sin PerfilMedico para cuentas de recepción, farmacia o administración.
+
+## Modelos y reglas de negocio
+
+| Modelo | Campos representativos | Integridad y uso |
+| --- | --- | --- |
+| Especialidad | nombre, descripción, activa | Nombre único y catálogo de especialidades. |
+| PerfilMedico | user, especialidad, CMP, horario, duración | Usuario y CMP únicos, especialidad protegida. |
+| Paciente | DNI, nombres, apellidos, nacimiento, alergias | DNI único. Grupo sanguíneo NI cuando no está informado. |
+| CitaMedica | paciente, medico, fecha, hora, estado, triaje | Restricción única de turno activo por médico, fecha y hora. |
+| ConsultaHistorial | cita, diagnóstico, síntomas, plan | Una consulta por cita. |
+| Medicamento | código, nombre, presentación, stock | Código único y stock no negativo. |
+| RecetaMedica | consulta, código, medicamentos | Una receta por consulta y código único. |
+| DetalleReceta | receta, medicamento, dosis, frecuencia, días | Conserva atributos de cada prescripción. |
+
+### Disponibilidad y consistencia
+
+scheduling.py comparte las reglas usadas para mostrar disponibilidad y para reservar: médico y especialidad activos, fecha futura, día de atención, horario, duración positiva, alineación del turno y ausencia de solapamientos. Las citas canceladas liberan el turno. La restricción condicional de la base de datos complementa la validación de la API.
+
+### Estados de una cita
+
+PENDIENTE admite CONFIRMADA o CANCELADA. CONFIRMADA admite EN_ATENCION o CANCELADA. El cierre ATENDIDA ocurre al registrar la atención. No se permite reabrir citas finalizadas ni marcar una cita como atendida mediante una actualización genérica.
+
+### Conservación del historial
+
+La API rechaza con 409 la eliminación de un paciente con citas o de una cita atendida o en atención. Las relaciones PROTECT evitan eliminar referencias protegidas. Estas reglas se describen para la API; el panel administrativo debe utilizarse por personal autorizado y con cuidado al mantener registros.
+
+## API REST de recursos
+
+Base local: /api/v1/. En Alwaysdata: /medisync/api/v1/. Los ViewSets agrupan recursos y el router genera sus rutas (Django REST framework, s. f.-c). {id} representa una clave interna. Las colecciones clínicas devuelven arreglos; la gestión de usuarios usa páginas de diez resultados. Los permisos del servidor restringen cada operación.
+
+| Método y URL | Descripción | Entrada | Salida |
+| --- | --- | --- | --- |
+| GET /especialidades/ | Listar catálogo | Filtros opcionales | 200, lista de especialidades |
+| POST /especialidades/ | Crear especialidad | nombre y datos opcionales | 201, objeto creado |
+| GET /medicos/ | Listar profesionales | especialidad y filtros | 200, lista con especialidad y nombre |
+| POST /medicos/ | Crear perfil médico | user, especialidad, CMP, teléfono y horario | 201, perfil creado |
+| GET /pacientes/ | Listar o buscar pacientes | search y filtros | 200, lista de pacientes |
+| POST /pacientes/ | Registrar paciente | DNI, nombres, apellidos, nacimiento, teléfono | 201, paciente creado |
+| GET /citas/ | Listar agenda | fecha, estado, medico, paciente, search | 200, citas con datos relacionados |
+| POST /citas/ | Reservar un turno | paciente, medico, fecha, hora, motivo_consulta | 201, cita PENDIENTE |
+| GET /medicamentos/ | Listar catálogo farmacológico | search y filtros | 200, medicamentos y stock |
+| POST /medicamentos/ | Registrar medicamento | codigo, nombre_generico, presentacion, stock_disponible | 201, objeto creado |
+| GET /recetas/ | Listar recetas | Filtros de lectura | 200, recetas con detalles |
+
+Los nombres exactos de los campos JSON son los del código, por ejemplo nombre_generico y stock_disponible. Las etiquetas visibles pueden incluir tildes sin alterar el contrato. Los campos calculados o anidados son de lectura.
+
+## API de detalle y acciones
+
+### Patrón de detalle CRUD
+
+Para especialidades, medicos, pacientes, citas y medicamentos, las rutas /recurso/{id}/ implementan el siguiente patrón. Un PUT envía todos los campos requeridos de escritura y un PATCH solo los campos a modificar. La actualización de citas respeta las reglas de estado y disponibilidad.
+
+| Método | Descripción | Entrada | Salida |
+| --- | --- | --- | --- |
+| GET | Consultar un registro | id en la ruta | 200, objeto |
+| PUT | Actualizar representación | Objeto con campos requeridos | 200, objeto actualizado |
+| PATCH | Actualizar campos concretos | Objeto parcial | 200, objeto actualizado |
+| DELETE | Eliminar si el dominio lo permite | id en la ruta | 204 sin cuerpo o 409 por protección |
+
+Recetas es un recurso de solo lectura: GET /recetas/{id}/ devuelve una receta. La creación se integra al registro de atención; no existe un POST público de recetas ni un endpoint CRUD independiente para consultas o detalles.
+
+### Acciones del dominio
+
+| Método y URL | Propósito y entrada | Salida |
+| --- | --- | --- |
+| GET /medicos/{id}/turnos-disponibles/ | fecha=YYYY-MM-DD | 200, médico, especialidad, fecha y turnos con disponible |
+| GET /pacientes/buscar/ | q con 2 a 100 caracteres | 200, results con hasta 10 pacientes y has_more |
+| GET /pacientes/{id}/historial-clinico/ | id del paciente | 200, paciente, total_citas e historial |
+| POST /citas/{id}/cambiar-estado/ | JSON estado permitido | 200, mensaje y cita |
+| POST /citas/{id}/registrar-atencion/ | Diagnóstico, plan y receta opcional | 201, mensaje y cita atendida |
+| GET /dashboard/stats/ | Sin cuerpo, rol autorizado | 200, indicadores globales y citas recientes |
+
+## Sesión permisos y respuestas HTTP
+
+| Método y URL | Entrada | Salida |
+| --- | --- | --- |
+| GET /auth/session/ | Sin cuerpo | 200, user o null y csrfToken |
+| POST /auth/login/ | username, password y token CSRF | 200, user y nuevo csrfToken; 400 si credenciales inválidas |
+| POST /auth/logout/ | Sesión y token CSRF | 200, mensaje de cierre |
+
+La autenticación usa sesiones de Django. Axios conserva la cookie y envía el token CSRF en operaciones de escritura. LoginThrottle limita intentos anónimos a 20 por minuto. La autorización reside en ClinicalPermission y en el filtrado de las consultas, siguiendo la separación entre autenticación y permisos descrita por DRF (Django REST framework, s. f.-a).
+
+| Rol | Acceso principal | Restricción relevante |
+| --- | --- | --- |
+| Administrador | Recursos clínicos, Usuarios y Django Admin | Crea cuentas, asigna roles, activa/desactiva y cambia contraseñas. |
+| Recepción | Pacientes, agenda y confirmación/cancelación | No registra atención clínica ni accede a farmacia. |
+| Médico | Lectura clínica, catálogo y atención de sus citas | El listado de citas se limita a su perfil. |
+| Farmacia | Catálogo de medicamentos | No tiene acceso a los datos de pacientes. |
+
+### Respuestas semánticas
+
+200 indica lectura o actualización correcta; 201, creación; 204, eliminación sin contenido; 400, datos o transición inválidos; 403, falta de autorización o CSRF; 404, recurso no encontrado; y 409, eliminación incompatible con el historial. Un 500 representa un fallo inesperado del servidor y debe investigarse, no es una respuesta normal del flujo.
+
+### Ejemplos del contrato
+
+POST /api/v1/citas/{id}/cambiar-estado/
+
+{"estado": "CONFIRMADA"}
+
+POST /api/v1/citas/{id}/registrar-atencion/
+
+{"diagnostico": "Evaluación de demostración",
+
+ "plan_tratamiento": "Registro académico", "medicamentos": []}
+
+Los ejemplos describen pruebas con datos ficticios. El objeto de reserva usa ids existentes y una fecha y hora futuras válidas, en lugar de fijar una fecha que pueda quedar vencida.
+
+## Gestión de usuarios y roles
+
+El módulo Usuarios permite al administrador crear cuentas, editar datos, asignar rol, activar o desactivar el acceso y cambiar contraseñas desde MediSync. Django vuelve a comprobar el permiso en cada endpoint; ocultar la pestaña no es la medida de seguridad. Las cuentas de recepción, médico y farmacia no pueden utilizar estas rutas.
+
+| Método y URL | Entrada principal | Resultado |
+| --- | --- | --- |
+| GET /usuarios/ | search, role, is_active, page | 200, count, next, previous y results; 10 por página |
+| POST /usuarios/ | username, nombres, role, contraseña y confirmación | 201, cuenta sin contraseña ni hash |
+| GET /usuarios/{id}/ | id de cuenta | 200, datos y perfil médico si existe |
+| PUT o PATCH /usuarios/{id}/ | Datos completos o campos modificados | 200, cuenta actualizada |
+| POST /usuarios/{id}/cambiar-contrasena/ | new_password y password_confirmation | 200, mensaje y csrfToken |
+
+### Perfil médico y conservación de registros
+
+Asignar el rol Médico requiere especialidad, colegiatura CMP y teléfono, además de horario y duración de cita válidos. Cambiar el rol no elimina el perfil ni las citas y atenciones anteriores. Una cuenta desactivada no puede ingresar. La propia cuenta administrativa no puede desactivarse ni quitarse su rol desde este módulo.
+
+### Contraseñas y sesiones
+
+Django valida la fortaleza y guarda hashes mediante set_password, sin devolverlos en la API. Para cambiar su propia contraseña, el administrador debe presentar la actual; la sesión vigente se conserva. Al restablecer la clave de otra persona, esa persona debe iniciar sesión otra vez. El endpoint de edición no admite cambiar claves y no existe DELETE de cuentas (Django Software Foundation, s. f.-c).
+
+## Consulta de DNI y registro interno
+
+La búsqueda por DNI sigue siempre el mismo orden: Django valida ocho dígitos y consulta Paciente por DNI. Si existe, devuelve su ficha sin realizar una petición a Codart. Solo cuando no existe utiliza el proveedor externo con una credencial privada. React completa el formulario sin mostrar mensajes de procedencia ni avisos de registro existente.
+
+| Método y URL | Entrada | Salida |
+| --- | --- | --- |
+| POST /pacientes/consultar-dni/ | dni de 8 dígitos | 200, campos disponibles del paciente |
+| POST /pacientes/registrar/ | Campos de la ficha | 201 si crea o 200 si actualiza el mismo DNI |
+
+Guardar conserva un único registro por DNI y su identificador, manteniendo las relaciones con citas e historias. La consulta por sí sola no crea pacientes. Se admiten únicamente administrador y recepción, con sesión y CSRF. El límite nominal de consultas es diez por usuario por minuto y el cliente HTTP espera un máximo de cinco segundos, sin reintentos automáticos (Django REST framework, s. f.-d).
+
+### Datos disponibles y límites observados
+
+Codart devuelve nombres y apellidos utilizables. En la comprobación real con el acceso actual, birth_date y address contenían el marcador Data in credit. No se interpreta como fecha o dirección: esos campos permanecen para ingreso manual. El adaptador admite fechas y direcciones válidas si el proveedor las entrega en otro momento. No se presenta esta integración de terceros como un convenio directo con RENIEC.
+
+El grupo sanguíneo no se obtiene del proveedor. Las fichas nuevas utilizan NI, visible como No informado, hasta que se registre un dato confirmado. Los grupos que ya estaban guardados se conservan. La respuesta externa completa, las fotografías y la credencial no se exponen al navegador ni se incorporan a las capturas.
+
+### Respuesta ante errores
+
+400 indica formato inválido, 404 ausencia de datos, 429 límite del usuario, 502 respuesta inválida, 503 indisponibilidad o límite externo y 504 espera agotada. La interfaz ofrece un mensaje breve para corregir el DNI o continuar manualmente. El contrato y la simulación se conservan en CONSULTA_DNI.md y postman/.
+
+## Código de modelos ORM
+
+Figura 3. Código de backend/clinica/models.py. Líneas 269 a 285, versión 0077b0c. La relación medicamentos utiliza un modelo intermedio explícito para conservar atributos de la prescripción. Fragmento reproducido del archivo real.
+
+ManyToManyField con through="DetalleReceta" permite que una receta tenga varios medicamentos y que un medicamento aparezca en distintas recetas. La dosis o duración no pertenece al catálogo del fármaco, sino a su inclusión en una prescripción concreta. Esta decisión evita duplicar el medicamento para cada paciente.
+
+### Restricción de turno activo
+
+Figura 4. Restricción condicional e índices. Fragmento real de models.py, líneas 182 a 191. Las citas canceladas quedan fuera de la unicidad.
+
+La restricción bloquea la repetición del mismo médico, fecha y hora en citas activas. Los índices apoyan la agenda. Las migraciones versionan los cambios del ORM (Django Software Foundation, s. f.-b). Esta revisión incorpora 0003_alter_paciente_grupo_sanguineo: añade NI como No informado y elimina la asignación automática de O+ para fichas nuevas. Los grupos ya guardados se conservan.
+
+## Serializadores y atención atómica
+
+Figura 5. Código de backend/clinica/serializers.py. Líneas 204 a 221, versión 0077b0c. CitaMedicaSerializer centraliza la validación de la reserva y exige acciones específicas para cambiar de estado.
+
+ModelSerializer define el contrato de entrada y salida a partir del modelo y permite incorporar validación adicional (Django REST framework, s. f.-b). La validación remite a validate_appointment para aplicar las mismas reglas de disponibilidad que usa la selección de turnos.
+
+Figura 6. Código de backend/clinica/views.py. Líneas 339 a 358, versión 0077b0c. La consulta, la receta opcional y el estado final pertenecen a una misma transacción. La respuesta de éxito aparece después del bloque.
+
+transaction.atomic confirma el bloque completo o revierte sus escrituras cuando se propaga un error (Django Software Foundation, s. f.-a). Antes de entrar al bloque, AttentionInputSerializer verifica los datos y medicamentos. La prueba de rollback simula una falla de almacenamiento para comprobar que no quede una atención parcial.
+
+## Hooks props y levantamiento de estado
+
+Figura 7. Código de frontend/src/components/booking/PatientSearch.jsx. Líneas 22 a 39, versión 0077b0c. useEffect espera 250 ms tras la escritura y cancela la solicitud anterior al cambiar la búsqueda o desmontar el componente.
+
+El efecto sincroniza el componente con la API y su limpieza libera el temporizador y AbortController. React documenta el uso de la limpieza para detener una sincronización anterior (React, s. f.-b). PatientSearch muestra carga, error con reintento, ausencia de coincidencias y selección explícita.
+
+Figura 8. Código de frontend/src/views/AgendarCitaView.jsx. Líneas 260 a 276, versión 0077b0c. AgendarCitaView conserva el paciente y el motivo y entrega valores y callbacks a ResumenReserva.
+
+El estado compartido vive en el padre. Los hijos reciben props y notifican cambios mediante callbacks, como onSelectPaciente. Este patrón evita mantener copias independientes del mismo dato y sigue el levantamiento de estado explicado por React (s. f.-a). La búsqueda admite nombres, apellidos o DNI y el servidor devuelve como máximo diez sugerencias.
+
+## Guía de ejecución del backend
+
+### Requisitos del entorno
+
+Disponer de Git, Python compatible con Django 6.1 y Node.js compatible con Vite 8. El entorno revisado utiliza un virtualenv propio del backend. requirements.txt y package-lock.json registran las dependencias de esta versión. Los comandos siguientes están escritos para PowerShell en Windows.
+
+### Paso 1 Obtener el código
+
+git clone https://github.com/Emer-cyber/empresariales-final.git
+
+cd empresariales-final
+
+### Paso 2 Preparar el entorno aislado
+
+cd backend
+
+py -m venv venv
+
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+
+Se invoca el ejecutable del entorno directamente para evitar depender de la política de activación de scripts de PowerShell.
+
+### Paso 3 Crear la base y cargar datos ficticios
+
+.\venv\Scripts\python.exe manage.py migrate
+
+.\venv\Scripts\python.exe manage.py seed_data
+
+El comando de carga inicial crea las cuentas y registros de demostración. Debe ejecutarse en una base de práctica. No representa una importación de pacientes reales ni una rutina para una base clínica en uso.
+
+### Paso 4 Comprobar y levantar el servidor
+
+.\venv\Scripts\python.exe manage.py check
+
+.\venv\Scripts\python.exe manage.py test clinica
+
+.\venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000
+
+Mantener esta terminal abierta. La API estará disponible en http://127.0.0.1:8000/api/v1/ y el panel administrativo en http://127.0.0.1:8000/admin/.
+
+### Configuración
+
+La configuración lee DJANGO_DEBUG, DJANGO_SECRET_KEY, DJANGO_ALLOWED_HOSTS y MEDISYNC_DB_PATH desde variables de entorno. No hay carga automática de un archivo .env en settings.py. En modo sin DEBUG es obligatorio definir una clave secreta. La ejecución descrita corresponde al entorno local de demostración.
+
+## Frontend y acceso de demostración
+
+### Paso 5 Iniciar React en una segunda terminal
+
+cd empresariales-final\frontend
+
+npm ci
+
+npm run dev
+
+Si la terminal ya está en la raíz del repositorio basta con cd frontend. Abrir http://127.0.0.1:5173 y utilizar siempre el mismo host durante la sesión para mantener las cookies. El backend debe continuar activo en el puerto 8000.
+
+### Paso 6 Revisar la compilación
+
+npm run lint
+
+npm run build
+
+La compilación genera frontend/dist. Para el sitio alojado se utiliza VITE_BASE_PATH=/medisync/. Alwaysdata sirve esos archivos y ejecuta el backend mediante WSGI; el equipo puede abrir el enlace público sin mantener encendida la computadora del desarrollador.
+
+### Cuentas creadas por seed_data.py
+
+| Rol | Usuario | Contraseña de demostración |
+| --- | --- | --- |
+| Administrador | admin | admin123 |
+| Recepción | recepcion | recepcion123 |
+| Farmacia | farmacia | farmacia123 |
+| Médico | carlos.mendoza | medico123 |
+| Médico | sofia.valdivia | medico123 |
+| Médico | javier.alvarez | medico123 |
+| Médico | elena.quispe | medico123 |
+| Médico | mateo.delgado | medico123 |
+| Médico | patricia.huaman | medico123 |
+| Médico | fernando.zevallos | medico123 |
+
+Estas credenciales corresponden exclusivamente a los datos ficticios de la demostración local. El rol de cada cuenta lo determina Django, no un selector visual del navegador.
+
+### Si no conecta el login
+
+Comprobar que el backend sigue ejecutándose en 8000 y que Vite usa 5173. Abrir /api/v1/auth/session/ mediante el mismo origen del frontend y recargar la página. Un mensaje de conexión no debe confundirse con credenciales incorrectas. Consultar también la terminal del backend.
+
+## Publicación en Alwaysdata
+
+La demostración está disponible en https://emerson.alwaysdata.net/medisync/. El alojamiento ejecuta Django en un virtualenv de Python 3.13 mediante WSGI y sirve la compilación de React en el mismo origen HTTPS. No es necesario ejecutar Vite ni mantener encendida la computadora del autor para utilizar ese enlace (alwaysdata, s. f.).
+
+| Elemento | Configuración de esta demostración |
+| --- | --- |
+| Dirección pública | https://emerson.alwaysdata.net/medisync/ |
+| Entrada WSGI | deploy/alwaysdata_wsgi.py, con directorio de trabajo backend |
+| Cliente compilado | frontend/dist, construido con VITE_BASE_PATH=/medisync/ |
+| Base persistente | SQLite fuera del código publicado: var/medisync/db.sqlite3 |
+| Configuración privada | production.json fuera del repositorio, permisos de lectura limitados |
+| Recursos estáticos | assets, images, SVG de marca y static de Django Admin |
+
+### Actualización y conservación de datos
+
+El procedimiento genera una copia consistente de SQLite, sube el código sin venv ni node_modules, aplica migraciones y reinicia solo el sitio de MediSync. La base persistente no se sustituye al actualizar. Las copias previas a actualizaciones no representan todavía una política programada ni un ensayo de restauración.
+
+### Comandos de publicación
+
+$env:VITE_BASE_PATH = '/medisync/'
+
+npm run build
+
+Remove-Item Env:VITE_BASE_PATH
+
+python deploy/manage.py migrate
+
+python deploy/manage.py collectstatic --noinput
+
+Los comandos de gestión del servidor se ejecutan con su virtualenv y la configuración privada. Las cookies, las rutas de la API y los estáticos mantienen el prefijo /medisync/. DEBUG está desactivado en el sitio publicado. El README de deploy detalla las rutas relativas del alojamiento.
+
+### Acceso del equipo
+
+Las contraseñas del alojamiento se comparten de forma privada, separadas de las cuentas locales de seed_data. Este informe no publica claves del sitio ni el token de Codart. El equipo debe comprobar sus sesiones antes de exponer y preparar las capturas como respaldo de conectividad.
+
+## Acceso y panel de control
+
+Figura 9. Inicio de sesión. Identidad visual de MediSync y formulario con mensajes de error y control de visibilidad de contraseña. Captura real local con datos ficticios.
+
+El formulario obtiene la sesión de Django y redirige al espacio permitido por el rol. El logo es un SVG del proyecto. La fotografía del acceso es una ilustración fotográfica generada con IA y no corresponde a personal ni instalaciones de una clínica real.
+
+Figura 10. Resumen administrativo. Indicadores calculados por la API y últimas citas. Los valores representan la base de demostración al momento de la captura.
+
+El panel permite revisar actividad de agenda y abrir accesos a la reserva o al listado de citas. Los indicadores globales están disponibles para administración y recepción, de acuerdo con los permisos del servidor.
+
+## Reserva y consulta de agenda
+
+Figura 11. Agendamiento guiado. Selección de especialidad y médico junto con el nuevo buscador de pacientes por nombre, apellido o DNI. Captura real.
+
+El buscador admite nombres, apellidos o DNI y requiere seleccionar una coincidencia. La selección conserva el id interno. Cambiar especialidad, médico o fecha limpia el turno anterior. Registrar Nuevo Paciente abre el formulario con consulta de DNI, sin exigir recorrer un selector extenso.
+
+Figura 12. Agenda de citas. Filtros de estado, fecha y búsqueda. La primera columna muestra fecha y hora sin exponer el id técnico como dato principal.
+
+Los botones disponibles dependen del estado y del rol. Confirmar y cancelar utilizan una acción específica del servidor. La API valida de nuevo los datos al guardar, aunque el cliente ya haya mostrado el turno como disponible.
+
+## Atención e historial clínico
+
+Figura 13. Formulario de atención. Modal real con diagnóstico y plan de demostración. La captura se obtuvo sin confirmar ni guardar la atención.
+
+El médico registra diagnóstico, hallazgos y plan. Puede añadir una receta con medicamentos del catálogo. El botón de finalización envía una sola petición que cierra la cita y crea los registros relacionados dentro de la transacción.
+
+Figura 14. Historial por consultas desplegables. Fecha, médico, especialidad y estado permanecen visibles. El detalle contiene motivo, triaje, diagnóstico, tratamiento y receta. Captura del sitio publicado con datos ficticios.
+
+La consulta más reciente se abre inicialmente. Al abrir otra, la anterior se contrae; también se pueden cerrar todas. Los controles admiten teclado y exponen su estado mediante aria-expanded. El servidor reúne las relaciones con select_related y prefetch_related. Contraer paneles mejora la lectura, pero no equivale a paginar el historial en el servidor ni a una validación clínica.
+
+## Farmacia administración y diseño
+
+Figura 15. Catálogo de medicamentos. Búsqueda por código o nombre y visualización del stock con señales de nivel bajo o agotado. Captura real.
+
+La vista permite consultar y registrar medicamentos según el rol. El stock es un dato del catálogo y no se reduce automáticamente al emitir recetas. Esta distinción evita atribuir al prototipo un proceso de dispensación que aún no implementa.
+
+Figura 16. Administrador de Django. Listado de citas con columnas, búsqueda y filtros personalizados. Los modelos de la clínica están registrados en admin.py.
+
+La interfaz mantiene una paleta verde y neutra, jerarquía tipográfica y etiquetas de estado acompañadas por texto. Las tablas de agenda y farmacia se adaptan a tarjetas en pantallas estrechas. El buscador soporta teclado y los modales administran el foco; estas medidas no equivalen a una certificación de accesibilidad.
+
+El botón de cerrar sesión utiliza icono rojo y fondo rojo suave, con estados de foco y de paso del cursor. La agenda evita presentar ids técnicos como información principal. Los avisos de búsqueda de DNI no revelan si los datos provenían de SQLite o del proveedor.
+
+## Capturas de usuarios y registro por DNI
+
+Figura 17. Gestión de cuentas dentro de MediSync. Módulo exclusivo del administrador, con búsqueda, filtros de rol y estado, edición y cambio de contraseña. Captura de Alwaysdata sin revelar claves.
+
+Crear usuario abre un formulario con los cuatro roles. Seleccionar Médico añade los datos profesionales requeridos. Desactivar una cuenta impide nuevos ingresos sin borrar sus referencias históricas. Los errores se validan también en Django.
+
+Figura 18. Registro de paciente con consulta interna. Formulario actual con Consultar DNI y grupo sanguíneo No informado. La búsqueda local precede a cualquier llamada externa y no se muestra el origen de los datos.
+
+La captura no atribuye al proveedor una fecha ni una dirección que no suministró. El usuario revisa los datos y completa los campos pendientes antes de guardar. La búsqueda y la conservación de una sola ficha se explican en el contrato de la API.
+
+## Verificación y límites de la versión
+
+### Resultado de las pruebas
+
+La suite revisada el 30 de noviembre de 2026 comprende 71 pruebas: 35 del flujo original, 16 de gestión de usuarios, 19 de consulta y registro por DNI y una prueba HTTP de integración contra un simulador local de Codart. Las 71 pasaron con la simulación activa. Sin ella, la prueba HTTP se omite de forma explícita. No constituye un ensayo de carga ni garantiza la exactitud de datos de personas reales.
+
+| Área | Escenarios cubiertos |
+| --- | --- |
+| Acceso | Sesión, CSRF y permisos por rol. Farmacia no accede a pacientes. |
+| Agenda | Fechas, días, horarios, duración y solapamientos. Reutilización de turnos cancelados. |
+| Atención | Rechazo de estados inválidos, validación de receta y rollback ante falla simulada. |
+| Persistencia | Eliminaciones protegidas y conservación de registros relacionados. |
+| Búsqueda | Nombre, apellidos y DNI, sin depender de acentos, límite y permisos. |
+| Usuarios | Creación, roles, perfil médico, contraseñas, sesiones y restricciones de la propia cuenta. |
+| DNI | Base local antes del proveedor, validación, ausencia de duplicados, fechas, dirección y marcadores sin datos. |
+| Configuración | Restricciones de CORS y comprobaciones de configuración. |
+
+### Límites y mejoras futuras
+
+- Validar carga y concurrencia con una base adecuada para varios usuarios. Las pruebas actuales no son un ensayo de rendimiento ni de producción.
+
+- Paginar los listados generales de pacientes y agenda. El autocompletado ya limita resultados, pero no soluciona la paginación del resto de la API.
+
+- Incorporar auditoría y un procedimiento de recuperación ensayado. Se realizaron copias consistentes antes de actualizaciones; no se afirma una política automática de respaldo ni recuperación certificada.
+
+- Estructurar las notas de triaje y añadir un flujo de dispensación si el alcance evoluciona hacia farmacia operativa.
+
+### Alojamiento
+
+El prototipo está publicado en https://emerson.alwaysdata.net/medisync/. Se verificaron la carga del frontend, el registro con búsqueda local, el historial desplegable y la gestión de usuarios. Los campos birth_date y address del proveedor real devolvieron Data in credit con el acceso actual y se descartan. Las pruebas con datos ficticios verifican el cliente HTTP, no la disponibilidad de esos datos reales.
+
+## Conclusiones técnicas
+
+### 1 Separación de responsabilidades
+
+La arquitectura desacoplada permite que React se concentre en la interacción mientras Django conserva las reglas y los permisos. El proxy facilita el desarrollo local sin acceso directo del navegador a SQLite.
+
+### 2 Relaciones coherentes
+
+Los modelos representan de forma explícita citas, consultas y recetas. El modelo intermedio DetalleReceta conserva los atributos propios de cada prescripción y demuestra una relación N:M útil para el dominio.
+
+### 3 Integridad en el servidor
+
+La validación compartida de turnos y la restricción condicional impiden inconsistencias en los casos probados, incluso cuando una petición se realiza fuera de la interfaz. Las cancelaciones liberan horarios sin borrar el registro.
+
+### 4 Atención consistente
+
+La transacción integra consulta, receta y cambio de estado. La prueba de rollback muestra que una falla simulada no deja escrituras parciales en ese flujo.
+
+### 5 Estado React coordinado
+
+Levantar el estado de la reserva y distribuir callbacks mantiene coherentes los componentes. La limpieza de efectos y la cancelación de búsquedas reducen respuestas obsoletas durante la interacción.
+
+### 6 Evidencia y alcance
+
+Las 71 pruebas y el despliegue HTTPS respaldan la demostración académica. La consulta de DNI prioriza SQLite y mantiene ingreso manual ante límites externos. El uso institucional exige validaciones operativas, auditoría y rendimiento adicionales.
+
+### Correspondencia con la entrega
+
+El informe incluye objetivos, arquitectura, modelo de datos, endpoints, fragmentos de código comentados, ejecución, capturas, conclusiones y referencias. La presentación sintetiza el contenido para una defensa breve. El repositorio público y su README completan el acceso al código: https://github.com/Emer-cyber/empresariales-final.
+
+## Referencias
+
+alwaysdata. (s. f.). Configuring Python. Recuperado el 30 de noviembre de 2026, de https://help.alwaysdata.com/en/docs/web-hosting/languages/python/configuration/
+
+Codart. (s. f.). CODART API [Portal del proveedor]. Recuperado el 30 de noviembre de 2026, de https://api-codart.cgrt.org/login
+
+Django REST framework. (s. f.-a). Permissions. Recuperado el 30 de noviembre de 2026, de https://www.django-rest-framework.org/api-guide/permissions/
+
+Django REST framework. (s. f.-b). Serializers. Recuperado el 30 de noviembre de 2026, de https://www.django-rest-framework.org/api-guide/serializers/
+
+Django REST framework. (s. f.-c). ViewSets. Recuperado el 30 de noviembre de 2026, de https://www.django-rest-framework.org/api-guide/viewsets/
+
+Django REST framework. (s. f.-d). Throttling. Recuperado el 30 de noviembre de 2026, de https://www.django-rest-framework.org/api-guide/throttling/
+
+Django Software Foundation. (s. f.-a). Database transactions. Django documentation (versión 6.1). Recuperado el 30 de noviembre de 2026, de https://docs.djangoproject.com/en/6.1/topics/db/transactions/
+
+Django Software Foundation. (s. f.-b). Models. Django documentation (versión 6.1). Recuperado el 30 de noviembre de 2026, de https://docs.djangoproject.com/en/6.1/topics/db/models/
+
+Django Software Foundation. (s. f.-c). Using the Django authentication system. Django documentation (versión 6.1). Recuperado el 30 de noviembre de 2026, de https://docs.djangoproject.com/en/6.1/topics/auth/default/
+
+Emer-cyber. (2026). MediSync [Código fuente, commit 0077b0c]. GitHub. https://github.com/Emer-cyber/empresariales-final/tree/0077b0cce9ea8dd76dacd5fe4f5483f8e3c79139
+
+React. (s. f.-a). Sharing state between components. Recuperado el 30 de noviembre de 2026, de https://react.dev/learn/sharing-state-between-components
+
+React. (s. f.-b). Synchronizing with effects. Recuperado el 30 de noviembre de 2026, de https://react.dev/learn/synchronizing-with-effects
+
+### Créditos de figuras
+
+Diagramas y fragmentos de código: elaboración propia basada en la versión indicada del proyecto. Capturas: ejecución local y sitio de Alwaysdata con registros ficticios, 30 de noviembre de 2026. Identidad gráfica: SVG del repositorio. Fotografía del login: imagen generada con IA, sin representar una clínica ni una persona real. Ninguna captura incluye la clave de Codart o credenciales privadas.
+
+## Anexo para preparar la sustentación
+
+Duración propuesta: ocho minutos. La distribución siguiente asigna temas para estudiar y exponer; no declara quién programó cada módulo. Todos los integrantes deben entender el flujo completo y responder preguntas individuales.
+
+| Integrante | Tema sugerido | Tiempo |
+| --- | --- | --- |
+| Hade Apaza Cueva | Problema, objetivos y roles de uso. Diapositivas 1 a 3. | 1 min 30 s |
+| Andy Cardenas Charca | Arquitectura, relaciones y reglas del backend. Diapositivas 4 a 6. | 2 min |
+| Sebastian Vilca Banda | React, búsqueda y demostración en vivo. Diapositivas 7 y 8. | 3 min |
+| Emerson Huamani Huañahui | Pruebas, límites y conclusiones. Diapositivas 9 y 10. | 1 min 30 s |
+
+### Secuencia de demostración
+
+Abrir https://emerson.alwaysdata.net/medisync/ en sesiones separadas de recepción y médico. Mostrar brevemente que solo administración tiene Usuarios. Desde recepción, buscar un paciente ficticio y reservar un turno válido. Confirmar la cita y registrar una atención académica con el médico asignado. Abrir y contraer el historial. Explicar que el DNI ya guardado no consume Codart. No consultar documentos de terceros en la exposición; ante fallas de conexión, utilizar las capturas de respaldo.
+
+### Preguntas que todos deben poder responder
+
+¿Dónde se valida una reserva? En CitaMedicaSerializer y scheduling.py, con apoyo de la restricción de la base de datos.
+
+¿Qué significa lifting state up? Mantener el dato compartido en el padre y entregar valores y callbacks a sus hijos.
+
+¿Por qué DetalleReceta? La dosis y duración pertenecen a la relación entre receta y medicamento.
+
+¿Qué hace atomic? Agrupa escrituras para confirmarlas juntas o revertirlas ante un error.
+
+¿Se puede ocultar un botón para asegurar permisos? El servidor también debe autorizar cada operación y limitar las consultas.
+
+¿La receta descuenta stock? No en esta versión. El catálogo conserva stock, sin dispensación automática.
+
+¿Qué aporta AbortController? Cancela una búsqueda que ya no corresponde al texto actual.
+
+¿Dónde está alojado? En Alwaysdata, bajo /medisync/, con HTTPS, Django WSGI y React compilado.
+
+¿Cuándo se consulta Codart? Solo si el DNI no está en la base local. La clave permanece en el servidor.
+
+¿Codart entrega nacimiento y dirección? Con el acceso actual devuelve Data in credit en esos campos. Se omiten y se ingresan manualmente.
+
+¿Por qué No informado en el grupo sanguíneo? El proveedor no entrega ese dato y no se asigna O+ por defecto.
+
+¿Qué cambia al editar un rol? Django cambia los permisos y conserva el perfil médico y los registros históricos.
