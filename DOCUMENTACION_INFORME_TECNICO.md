@@ -30,18 +30,18 @@ Jean Marco Miranda Llanos
 
 https://github.com/Emer-cyber/empresariales-final
 
-Versión del código analizada  0077b0c
+Versión del código analizada  5514b21
 
 
 Arequipa, noviembre de 2026
 
-Fecha de elaboración: 30 de noviembre de 2026. La fecha de entrega se confirma con el docente.
+Fecha de elaboración: 30 de noviembre de 2026.
 
 ## Resumen y contenido
 
 MediSync es un prototipo académico de gestión clínica que integra la reserva de citas, la consulta del historial del paciente y el registro de atenciones con recetas. La solución utiliza una SPA en React y una API independiente desarrollada con Django REST Framework, con persistencia en SQLite.
 
-El trabajo demuestra relaciones del ORM, serializadores, ViewSets, validación del servidor, autenticación por sesión y gestión de estado con hooks. Incluye gestión de usuarios por administrador y consulta de DNI que prioriza la base local. La suite comprende 71 pruebas, incluida una verificación HTTP con Codart simulado. La demostración está publicada en Alwaysdata. Las capturas muestran registros ficticios y el alcance sigue siendo académico.
+El trabajo demuestra relaciones del ORM, serializadores, ViewSets, validación del servidor, autenticación por sesión y gestión de estado con hooks. Incluye reprogramación de citas, gestión de usuarios por administrador y consulta de DNI que prioriza la base local. La suite comprende 74 pruebas, incluida una verificación HTTP con Codart simulado. La demostración está publicada en Alwaysdata. Las capturas muestran registros ficticios y el alcance sigue siendo académico.
 
 ### Organización del informe
 
@@ -67,7 +67,7 @@ El trabajo demuestra relaciones del ORM, serializadores, ViewSets, validación d
 
 ### Fuentes de la evidencia
 
-El análisis se basa en los archivos del repositorio público, commit 0077b0c, las pruebas automatizadas y capturas locales y del sitio publicado tomadas el 30 de noviembre de 2026. El sitio está disponible en https://emerson.alwaysdata.net/medisync/ y el código en https://github.com/Emer-cyber/empresariales-final. Las credenciales de alojamiento y la clave del proveedor no forman parte de este informe.
+El análisis se basa en los archivos del repositorio público, commit 5514b21, las pruebas automatizadas y capturas locales y del sitio publicado tomadas el 30 de noviembre de 2026. El sitio está disponible en https://emerson.alwaysdata.net/medisync/ y el código en https://github.com/Emer-cyber/empresariales-final. Las credenciales de alojamiento y la clave del proveedor no forman parte de este informe.
 
 ## Problema solución y objetivos
 
@@ -175,7 +175,7 @@ Los nombres exactos de los campos JSON son los del código, por ejemplo nombre_g
 
 ### Patrón de detalle CRUD
 
-Para especialidades, medicos, pacientes, citas y medicamentos, las rutas /recurso/{id}/ implementan el siguiente patrón. Un PUT envía todos los campos requeridos de escritura y un PATCH solo los campos a modificar. La actualización de citas respeta las reglas de estado y disponibilidad.
+Para especialidades, medicos, pacientes, citas y medicamentos, las rutas /recurso/{id}/ implementan el siguiente patrón. Un PUT envía todos los campos requeridos de escritura y un PATCH solo los campos a modificar. Para reprogramar una cita, recepción o administración envía fecha y hora mediante PATCH /citas/{id}/. Se conserva su estado pendiente o confirmado y se valida el nuevo turno. No se reprograman citas en atención, atendidas o canceladas.
 
 | Método | Descripción | Entrada | Salida |
 | --- | --- | --- | --- |
@@ -210,7 +210,7 @@ La autenticación usa sesiones de Django. Axios conserva la cookie y envía el t
 | Rol | Acceso principal | Restricción relevante |
 | --- | --- | --- |
 | Administrador | Recursos clínicos, Usuarios y Django Admin | Crea cuentas, asigna roles, activa/desactiva y cambia contraseñas. |
-| Recepción | Pacientes, agenda y confirmación/cancelación | No registra atención clínica ni accede a farmacia. |
+| Recepción | Pacientes, agenda, confirmación, reprogramación y cancelación | No registra atención clínica ni accede a farmacia. |
 | Médico | Lectura clínica, catálogo y atención de sus citas | El listado de citas se limita a su perfil. |
 | Farmacia | Catálogo de medicamentos | No tiene acceso a los datos de pacientes. |
 
@@ -275,7 +275,7 @@ El grupo sanguíneo no se obtiene del proveedor. Las fichas nuevas utilizan NI, 
 
 ## Código de modelos ORM
 
-Figura 3. Código de backend/clinica/models.py. Líneas 269 a 285, versión 0077b0c. La relación medicamentos utiliza un modelo intermedio explícito para conservar atributos de la prescripción. Fragmento reproducido del archivo real.
+Figura 3. Código de backend/clinica/models.py. Líneas 269 a 285, versión 5514b21. La relación medicamentos utiliza un modelo intermedio explícito para conservar atributos de la prescripción. Fragmento reproducido del archivo real.
 
 ManyToManyField con through="DetalleReceta" permite que una receta tenga varios medicamentos y que un medicamento aparezca en distintas recetas. La dosis o duración no pertenece al catálogo del fármaco, sino a su inclusión en una prescripción concreta. Esta decisión evita duplicar el medicamento para cada paciente.
 
@@ -287,21 +287,21 @@ La restricción bloquea la repetición del mismo médico, fecha y hora en citas 
 
 ## Serializadores y atención atómica
 
-Figura 5. Código de backend/clinica/serializers.py. Líneas 204 a 221, versión 0077b0c. CitaMedicaSerializer centraliza la validación de la reserva y exige acciones específicas para cambiar de estado.
+Figura 5. Código de backend/clinica/serializers.py. Líneas 204 a 224, versión 5514b21. CitaMedicaSerializer centraliza la validación de la reserva y exige acciones específicas para cambiar de estado.
 
 ModelSerializer define el contrato de entrada y salida a partir del modelo y permite incorporar validación adicional (Django REST framework, s. f.-b). La validación remite a validate_appointment para aplicar las mismas reglas de disponibilidad que usa la selección de turnos.
 
-Figura 6. Código de backend/clinica/views.py. Líneas 339 a 358, versión 0077b0c. La consulta, la receta opcional y el estado final pertenecen a una misma transacción. La respuesta de éxito aparece después del bloque.
+Figura 6. Código de backend/clinica/views.py. Líneas 339 a 358, versión 5514b21. La consulta, la receta opcional y el estado final pertenecen a una misma transacción. La respuesta de éxito aparece después del bloque.
 
 transaction.atomic confirma el bloque completo o revierte sus escrituras cuando se propaga un error (Django Software Foundation, s. f.-a). Antes de entrar al bloque, AttentionInputSerializer verifica los datos y medicamentos. La prueba de rollback simula una falla de almacenamiento para comprobar que no quede una atención parcial.
 
 ## Hooks props y levantamiento de estado
 
-Figura 7. Código de frontend/src/components/booking/PatientSearch.jsx. Líneas 22 a 39, versión 0077b0c. useEffect espera 250 ms tras la escritura y cancela la solicitud anterior al cambiar la búsqueda o desmontar el componente.
+Figura 7. Código de frontend/src/components/booking/PatientSearch.jsx. Líneas 22 a 39, versión 5514b21. useEffect espera 250 ms tras la escritura y cancela la solicitud anterior al cambiar la búsqueda o desmontar el componente.
 
 El efecto sincroniza el componente con la API y su limpieza libera el temporizador y AbortController. React documenta el uso de la limpieza para detener una sincronización anterior (React, s. f.-b). PatientSearch muestra carga, error con reintento, ausencia de coincidencias y selección explícita.
 
-Figura 8. Código de frontend/src/views/AgendarCitaView.jsx. Líneas 260 a 276, versión 0077b0c. AgendarCitaView conserva el paciente y el motivo y entrega valores y callbacks a ResumenReserva.
+Figura 8. Código de frontend/src/views/AgendarCitaView.jsx. Líneas 260 a 276, versión 5514b21. AgendarCitaView conserva el paciente y el motivo y entrega valores y callbacks a ResumenReserva.
 
 El estado compartido vive en el padre. Los hijos reciben props y notifican cambios mediante callbacks, como onSelectPaciente. Este patrón evita mantener copias independientes del mismo dato y sigue el levantamiento de estado explicado por React (s. f.-a). La búsqueda admite nombres, apellidos o DNI y el servidor devuelve como máximo diez sugerencias.
 
@@ -443,7 +443,7 @@ El buscador admite nombres, apellidos o DNI y requiere seleccionar una coinciden
 
 Figura 12. Agenda de citas. Filtros de estado, fecha y búsqueda. La primera columna muestra fecha y hora sin exponer el id técnico como dato principal.
 
-Los botones disponibles dependen del estado y del rol. Confirmar y cancelar utilizan una acción específica del servidor. La API valida de nuevo los datos al guardar, aunque el cliente ya haya mostrado el turno como disponible.
+Confirmar ratifica la reserva con el paciente; cancelar libera el turno. Reprogramar permite a recepción o administración elegir otra fecha y hora para el mismo paciente y médico, conservando motivo y estado. El turno anterior se libera solo al guardar correctamente; si el nuevo horario es inválido u ocupado, la cita original permanece intacta. La API vuelve a validar disponibilidad y permisos.
 
 ## Atención e historial clínico
 
@@ -481,12 +481,12 @@ La captura no atribuye al proveedor una fecha ni una dirección que no suministr
 
 ### Resultado de las pruebas
 
-La suite revisada el 30 de noviembre de 2026 comprende 71 pruebas: 35 del flujo original, 16 de gestión de usuarios, 19 de consulta y registro por DNI y una prueba HTTP de integración contra un simulador local de Codart. Las 71 pasaron con la simulación activa. Sin ella, la prueba HTTP se omite de forma explícita. No constituye un ensayo de carga ni garantiza la exactitud de datos de personas reales.
+La suite revisada el 30 de noviembre de 2026 comprende 74 pruebas: 38 del flujo clínico y sus regresiones, 16 de gestión de usuarios, 19 de consulta y registro por DNI y una prueba HTTP de integración contra un simulador local de Codart. Las 74 pasaron con la simulación activa. Sin ella, la prueba HTTP se omite de forma explícita. No constituye un ensayo de carga ni garantiza la exactitud de datos de personas reales.
 
 | Área | Escenarios cubiertos |
 | --- | --- |
 | Acceso | Sesión, CSRF y permisos por rol. Farmacia no accede a pacientes. |
-| Agenda | Fechas, días, horarios, duración y solapamientos. Reutilización de turnos cancelados. |
+| Agenda | Fechas, horarios y solapamientos. Reprogramación sin duplicar citas, liberación del turno anterior y conservación de la reserva si falla el cambio. |
 | Atención | Rechazo de estados inválidos, validación de receta y rollback ante falla simulada. |
 | Persistencia | Eliminaciones protegidas y conservación de registros relacionados. |
 | Búsqueda | Nombre, apellidos y DNI, sin depender de acentos, límite y permisos. |
@@ -520,7 +520,7 @@ Los modelos representan de forma explícita citas, consultas y recetas. El model
 
 ### 3 Integridad en el servidor
 
-La validación compartida de turnos y la restricción condicional impiden inconsistencias en los casos probados, incluso cuando una petición se realiza fuera de la interfaz. Las cancelaciones liberan horarios sin borrar el registro.
+La validación compartida de turnos y la restricción condicional impiden inconsistencias en los casos probados, incluso cuando una petición se realiza fuera de la interfaz. La reprogramación conserva la misma cita y libera el horario anterior después de guardar; las cancelaciones liberan turnos sin borrar el registro.
 
 ### 4 Atención consistente
 
@@ -532,7 +532,7 @@ Levantar el estado de la reserva y distribuir callbacks mantiene coherentes los 
 
 ### 6 Evidencia y alcance
 
-Las 71 pruebas y el despliegue HTTPS respaldan la demostración académica. La consulta de DNI prioriza SQLite y mantiene ingreso manual ante límites externos. El uso institucional exige validaciones operativas, auditoría y rendimiento adicionales.
+Las 74 pruebas y el despliegue HTTPS respaldan la demostración académica. La consulta de DNI prioriza SQLite y mantiene ingreso manual ante límites externos. El uso institucional exige validaciones operativas, auditoría y rendimiento adicionales.
 
 ### Correspondencia con la entrega
 
@@ -558,7 +558,7 @@ Django Software Foundation. (s. f.-b). Models. Django documentation (versión 6.
 
 Django Software Foundation. (s. f.-c). Using the Django authentication system. Django documentation (versión 6.1). Recuperado el 30 de noviembre de 2026, de https://docs.djangoproject.com/en/6.1/topics/auth/default/
 
-Emer-cyber. (2026). MediSync [Código fuente, commit 0077b0c]. GitHub. https://github.com/Emer-cyber/empresariales-final/tree/0077b0cce9ea8dd76dacd5fe4f5483f8e3c79139
+Emer-cyber. (2026). MediSync [Código fuente, commit 5514b21]. GitHub. https://github.com/Emer-cyber/empresariales-final/tree/5514b2190430925c2385e25eb55166eed2d079b5
 
 React. (s. f.-a). Sharing state between components. Recuperado el 30 de noviembre de 2026, de https://react.dev/learn/sharing-state-between-components
 

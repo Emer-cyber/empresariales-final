@@ -265,7 +265,7 @@ historial desplegable, mejoras visuales y publicación en Alwaysdata.
 - [Guion de los cuatro expositores](ESTRUCTURA_DIAPOSITIVAS_SUSTENTACION.md), ocho minutos.
 - [Guion completo y 40 preguntas con respuestas en PDF](entregables/Guion_y_Preguntas_MediSync.pdf) y [versión editable en Word](entregables/Guion_y_Preguntas_MediSync.docx), con frases por integrante, demostración y preparación del ensayo.
 
-El informe documenta 71 pruebas correctas con la simulación HTTP activa y distingue
+El informe documenta 74 pruebas correctas con la simulación HTTP activa y distingue
 la demostración académica de las validaciones pendientes para uso institucional.
 Con el acceso actual a Codart, nacimiento y dirección requieren ingreso manual;
 el proveedor no entrega grupo sanguíneo y las fichas nuevas usan «No informado».
