@@ -49,7 +49,8 @@
                     "dni": "00000001",
                     "first_name": "PACIENTE",
                     "first_last_name": "DEMOSTRACIÓN",
-                    "second_last_name": "FICTICIA"
+                    "second_last_name": "FICTICIA",
+                    "birth_date": "2000-01-01"
                   }
                 }
               }

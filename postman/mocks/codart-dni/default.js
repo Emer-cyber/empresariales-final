@@ -13,7 +13,7 @@ const server = http.createServer((req, res) => {
   if (dni === '00000004') return json(429, { success: false });
   if (dni === '00000005') return json(503, { success: false });
   if (dni === '00000006') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end('<html>Provider failure</html>'); }
-  const success = () => json(200, { success: true, result: { dni, first_name: 'PACIENTE', first_last_name: 'DEMOSTRACIÓN', second_last_name: 'FICTICIA' } });
+  const success = () => json(200, { success: true, result: { dni, first_name: 'PACIENTE', first_last_name: 'DEMOSTRACIÓN', second_last_name: 'FICTICIA', birth_date: '2000-01-01' } });
   if (dni === '00000007') return setTimeout(success, 2000);
   if (dni === '00000001') return success();
   return json(501, { error: 'DNI not included in the local fixture' });

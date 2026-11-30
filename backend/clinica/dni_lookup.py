@@ -1,12 +1,14 @@
 """DNI name lookup through the same Codart contract used by the hotel app."""
 import json
 import socket
+from datetime import datetime
 from http.client import HTTPException
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, HTTPRedirectHandler, build_opener
 
 from django.conf import settings
+from django.utils import timezone
 from rest_framework.exceptions import APIException
 from rest_framework.throttling import UserRateThrottle
 
@@ -26,6 +28,25 @@ class NoRedirect(HTTPRedirectHandler):
     # Never forward the provider's bearer token to a redirected destination.
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
+
+
+def birth_date(value):
+    """Normalize known provider date formats; missing/invalid dates stay empty."""
+    if not isinstance(value, str):
+        return None
+    value = value.strip()
+    try:
+        parsed = datetime.fromisoformat(value).date()
+        return parsed.isoformat() if parsed <= timezone.localdate() else None
+    except ValueError:
+        pass
+    for pattern in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y"):
+        try:
+            parsed = datetime.strptime(value, pattern).date()
+            return parsed.isoformat() if parsed <= timezone.localdate() else None
+        except ValueError:
+            continue
+    return None
 
 
 def lookup_dni(dni):
@@ -78,4 +99,8 @@ def lookup_dni(dni):
     if not names or not surnames or max(len(names), len(surnames)) > 100 or (returned_dni and returned_dni != dni):
         raise DniLookupError("El servicio no devolvió datos completos y coincidentes. Revisa el DNI o completa los datos manualmente.", 502, "DNI_RESPUESTA_INVALIDA")
     # Return only the fields needed to register a patient; never persist raw data.
-    return {"dni": dni, "nombres": names, "apellidos": surnames, "origen": "codart"}
+    result = {"dni": dni, "nombres": names, "apellidos": surnames}
+    birthday = birth_date(value("birth_date", "fecha_nacimiento", "fechaNacimiento", "date_of_birth"))
+    if birthday:
+        result["fecha_nacimiento"] = birthday
+    return result

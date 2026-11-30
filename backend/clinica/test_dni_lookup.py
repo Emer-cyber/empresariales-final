@@ -59,8 +59,10 @@ class DniLookupTests(APITestCase):
     def test_existing_patient_never_needs_provider_and_is_not_created_again(self, opener):
         response = self.client.post(self.url, {"dni":"00000001"}, format="json")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data["origen"], "medisync")
-        self.assertEqual(response.data["paciente"]["id"], self.patient.id)
+        self.assertEqual(response.data["id"], self.patient.id)
+        self.assertEqual(response.data["fecha_nacimiento"], "2000-01-01")
+        self.assertEqual(response.data["telefono"], "999999999")
+        self.assertNotIn("origen", response.data)
         self.assertEqual(Paciente.objects.count(), 1)
         opener.assert_not_called()
 
@@ -77,7 +79,7 @@ class DniLookupTests(APITestCase):
             "first_last_name":"PRUEBA", "second_last_name":"FICTICIA", "photo":"not-to-return", "address":"private"}})
         response = self.client.post(self.url, {"dni":"00000002"}, format="json")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data, {"dni":"00000002", "nombres":"ANA MARÍA", "apellidos":"PRUEBA FICTICIA", "origen":"codart"})
+        self.assertEqual(response.data, {"dni":"00000002", "nombres":"ANA MARÍA", "apellidos":"PRUEBA FICTICIA"})
         self.assertEqual(Paciente.objects.count(), 1)
         request = build.return_value.open.call_args.args[0]
         self.assertEqual(request.full_url, "https://provider.invalid/dni/00000002")
@@ -88,6 +90,50 @@ class DniLookupTests(APITestCase):
     def test_alternate_spanish_contract_is_supported(self, build):
         build.return_value = self.provider_response({"data":{"nombres":"ANA", "apellidoPaterno":"PRUEBA", "apellidoMaterno":"FICTICIA"}})
         self.assertEqual(self.client.post(self.url, {"dni":"00000002"}, format="json").data["apellidos"], "PRUEBA FICTICIA")
+
+    @patch("clinica.dni_lookup.build_opener")
+    def test_birth_date_formats_are_normalized_without_inventing_values(self, build):
+        for supplied, expected in (("2000-03-21","2000-03-21"),("2000-03-21T00:00:00Z","2000-03-21"),("21/03/2000","2000-03-21"),
+            ("21-03-2000","2000-03-21"),("31/02/2000",None),("2999-01-01",None),("",None),(None,None)):
+            build.return_value = self.provider_response({"result":{"first_name":"ANA", "first_last_name":"PRUEBA", "birth_date":supplied}})
+            response = self.client.post(self.url, {"dni":"00000002"}, format="json")
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.data.get("fecha_nacimiento"), expected)
+
+    def registration_data(self, **changes):
+        return {"dni":"00000001", "nombres":"Paciente", "apellidos":"Ficticio", "fecha_nacimiento":"2000-01-01",
+                "telefono":"988888888", "genero":"M", "grupo_sanguineo":"O+", **changes}
+
+    @patch("clinica.dni_lookup.build_opener")
+    def test_registration_reuses_existing_patient_without_provider_or_duplicate(self, build):
+        response = self.client.post("/api/v1/pacientes/registrar/", self.registration_data(), format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["id"], self.patient.id)
+        self.patient.refresh_from_db()
+        self.assertEqual(self.patient.telefono, "988888888")
+        self.assertEqual(Paciente.objects.count(), 1)
+        self.assertNotIn("origen", response.data)
+        build.assert_not_called()
+
+    @patch("clinica.dni_lookup.build_opener")
+    def test_manual_registration_creates_new_patient_without_lookup(self, build):
+        response = self.client.post("/api/v1/pacientes/registrar/", self.registration_data(dni="00000002"), format="json")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(Paciente.objects.count(), 2)
+        build.assert_not_called()
+
+    def test_registration_validates_existing_fields_and_preserves_record_on_error(self):
+        response = self.client.post("/api/v1/pacientes/registrar/", self.registration_data(fecha_nacimiento="2999-01-01"), format="json")
+        self.assertEqual(response.status_code, 400)
+        self.patient.refresh_from_db()
+        self.assertEqual(self.patient.telefono, "999999999")
+
+    def test_registration_is_only_for_administrator_or_reception(self):
+        for actor in (None, self.doctor, self.pharmacy):
+            self.client.force_authenticate(actor)
+            self.assertEqual(self.client.post("/api/v1/pacientes/registrar/", self.registration_data(), format="json").status_code, 403)
+        self.client.force_authenticate(self.reception)
+        self.assertEqual(self.client.post("/api/v1/pacientes/registrar/", self.registration_data(), format="json").status_code, 200)
 
     @patch("clinica.dni_lookup.build_opener")
     def test_unavailable_credentials_allow_manual_registration(self, build):
@@ -159,4 +205,5 @@ class DniHttpSimulationTests(APITestCase):
                 if expected == 200:
                     self.assertEqual(response.data["nombres"], "PACIENTE")
                     self.assertEqual(response.data["apellidos"], "DEMOSTRACIÓN FICTICIA")
+                    self.assertEqual(response.data["fecha_nacimiento"], "2000-01-01")
         self.assertEqual(Paciente.objects.count(), 0)

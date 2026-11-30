@@ -149,9 +149,43 @@ class PacienteViewSet(ClinicalModelViewSet):
             return Response({"error": "Ingresa un DNI de exactamente 8 dígitos.", "code": "DNI_INVALIDO"}, status=400)
         patient = Paciente.objects.filter(dni=dni).first()
         if patient:
-            return Response({"origen": "medisync", "dni": dni, "nombres": patient.nombres,
-                             "apellidos": patient.apellidos, "paciente": PacienteSerializer(patient).data})
+            # Identical form fields regardless of their source; never call the
+            # provider when this DNI is already in our patient registry.
+            return Response(PacienteSerializer(patient).data)
         return Response(lookup_dni(dni))
+
+    @action(detail=False, methods=["post"], url_path="registrar")
+    def registrar(self, request):
+        """Save the patient form by DNI, keeping one clinical record per person."""
+        raw_dni = request.data.get("dni", "")
+        dni = raw_dni.strip() if isinstance(raw_dni, str) else ""
+        patient = Paciente.objects.filter(dni=dni).first() if dni else None
+        serializer = self.get_serializer(patient, data=request.data)
+        try:
+            serializer.is_valid(raise_exception=True)
+        except ValidationError:
+            # The DNI may have been registered after the first database read.
+            if patient is not None or not dni:
+                raise
+            patient = Paciente.objects.filter(dni=dni).first()
+            if patient is None:
+                raise
+            serializer = self.get_serializer(patient, data=request.data)
+            serializer.is_valid(raise_exception=True)
+        created = patient is None
+        try:
+            with transaction.atomic():
+                serializer.save()
+        except IntegrityError:
+            # A concurrent registration must not create a second patient.
+            patient = Paciente.objects.filter(dni=dni).first()
+            if not patient:
+                raise ValidationError({"error": "No se pudieron guardar los datos. Inténtalo nuevamente."})
+            serializer = self.get_serializer(patient, data=request.data)
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+            created = False
+        return Response(serializer.data, status=201 if created else 200)
 
     @action(detail=False, methods=["get"], url_path="buscar")
     def buscar(self, request):

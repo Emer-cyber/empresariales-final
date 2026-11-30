@@ -1,12 +1,14 @@
 # Consulta de DNI en MediSync
 
 En **Pacientes → Registrar paciente**, o al registrar un paciente desde **Nueva cita**,
-escribe un DNI de ocho dígitos y pulsa **Consultar DNI**. Revisa los nombres y
-apellidos obtenidos, completa los demás campos y guarda la ficha.
+escribe un DNI de ocho dígitos y pulsa **Consultar DNI**. Revisa los datos,
+completa los campos pendientes y guarda la ficha.
 
-Si el DNI ya pertenece a un paciente, MediSync encuentra primero su ficha y ofrece
-**Usar paciente registrado**, sin gastar una consulta externa ni duplicar registros.
-El registro manual permanece disponible aunque el proveedor falle.
+MediSync **siempre busca primero el DNI en su base de datos**. Si lo encuentra,
+completa la ficha con los datos guardados y no llama al proveedor. Solo consulta
+externamente cuando no existe el DNI. El formulario no muestra mensajes de
+procedencia, avisos de paciente existente ni botones distintos para esos casos.
+Guardar conserva una sola ficha por DNI. El registro manual permanece disponible.
 
 ## Integración
 
@@ -16,10 +18,12 @@ ni modifica el sistema hotelero. Codart es el proveedor externo; no se presenta
 como una conexión directa contratada con RENIEC.
 
 La respuesta utilizada es `result.first_name`, `result.first_last_name` y
-`result.second_last_name`; también se admiten las variantes en español utilizadas
-por el adaptador del hotel. La consulta no guarda pacientes automáticamente.
+`result.second_last_name` y `result.birth_date`; también se admiten las variantes
+en español utilizadas por el adaptador del hotel. La fecha se normaliza a
+`YYYY-MM-DD`. Si no viene, es inválida o es futura, queda para completar manualmente.
+La consulta no guarda pacientes automáticamente.
 No se devuelve la respuesta completa del proveedor ni se almacenan fotos o datos
-adicionales. No se deducen fecha de nacimiento, género ni información clínica.
+adicionales. No se deducen género ni información clínica.
 
 ## API de MediSync
 
@@ -32,11 +36,19 @@ Entrada: `{"dni":"00000000"}` (solo ejemplo de formato, no DNI de prueba exitoso
 Respuesta externa 200:
 
 ```json
-{"dni":"00000000","nombres":"PACIENTE","apellidos":"DEMOSTRACIÓN FICTICIA","origen":"codart"}
+{"dni":"00000000","nombres":"PACIENTE","apellidos":"DEMOSTRACIÓN FICTICIA","fecha_nacimiento":"2000-01-01"}
 ```
 
-Los nombres del ejemplo son ficticios. Si existe en MediSync, `origen` es
-`medisync` y `paciente` contiene su ficha para que el operador pueda reutilizarla.
+Los datos del ejemplo son ficticios. Si existe en MediSync, se devuelven los
+campos de su ficha, incluyendo fecha de nacimiento y contacto. No se devuelve
+una etiqueta de procedencia.
+
+`POST /api/v1/pacientes/registrar/` guarda el formulario, también con sesión de
+administrador/recepción y CSRF. Recibe los campos de `PacienteSerializer`.
+Busca el DNI en la base: crea la ficha si es nueva (201) o actualiza la existente
+(200), conservando su identificador y las relaciones con citas e historias.
+No consulta al proveedor y no crea un duplicado. El mensaje de guardado es el mismo.
+El CRUD estándar de `/pacientes/` conserva su contrato REST anterior.
 
 | HTTP | Significado |
 | --- | --- |
@@ -86,6 +98,7 @@ backend/venv/Scripts/python.exe backend/manage.py test clinica.test_dni_lookup.D
 
 La simulación comprueba Django → cliente HTTP real → contrato Codart simulado:
 éxito, no encontrado, token rechazado, cuota agotada, error, HTML y timeout.
-Los resultados simulados no prueban la exactitud de una persona real. La prueba
-del proveedor real utiliza únicamente `00000000` y verifica su rechazo de ese
-documento inválido, sin consultar ni guardar datos de una persona real.
+Los resultados simulados no prueban la exactitud de una persona real. El proveedor
+real se verificó con el documento inválido `00000000` y, posteriormente, con el
+DNI proporcionado por el usuario: se confirmó la presencia de `birth_date` sin
+guardar la respuesta ni incorporar datos personales en los ejemplos del repositorio.

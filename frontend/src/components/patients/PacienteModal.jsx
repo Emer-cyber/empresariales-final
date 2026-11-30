@@ -1,10 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal } from '../common/Modal';
-import { WarningCircle, MagnifyingGlass, CircleNotch, CheckCircle } from '@phosphor-icons/react';
+import { WarningCircle, MagnifyingGlass, CircleNotch } from '@phosphor-icons/react';
 import api, { extractErrorMessage } from '../../services/api';
 
-export const PacienteModal = ({ isOpen, onClose, onSuccess }) => {
-  const [formData, setFormData] = useState({
+const emptyPatient = {
     dni: '',
     nombres: '',
     apellidos: '',
@@ -15,13 +14,15 @@ export const PacienteModal = ({ isOpen, onClose, onSuccess }) => {
     direccion: '',
     grupo_sanguineo: 'O+',
     alergias: 'Ninguna conocida',
-  });
+};
+
+export const PacienteModal = ({ isOpen, onClose, onSuccess }) => {
+  const [formData, setFormData] = useState({ ...emptyPatient });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [isLookingUp, setIsLookingUp] = useState(false);
-  const [lookupMessage, setLookupMessage] = useState(null);
-  const [existingPatient, setExistingPatient] = useState(null);
+  const [lookupError, setLookupError] = useState(null);
   const lookup = useRef(null);
 
   useEffect(() => {
@@ -33,9 +34,8 @@ export const PacienteModal = ({ isOpen, onClose, onSuccess }) => {
     const { name, value } = e.target;
     if (name === 'dni') {
       lookup.current?.abort();
-      setLookupMessage(null);
-      setExistingPatient(null);
-      setFormData((prev) => ({ ...prev, dni: value, nombres: '', apellidos: '' }));
+      setLookupError(null);
+      setFormData({ ...emptyPatient, dni: value });
       return;
     }
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -47,19 +47,17 @@ export const PacienteModal = ({ isOpen, onClose, onSuccess }) => {
     const controller = new AbortController();
     lookup.current = controller;
     setIsLookingUp(true);
-    setLookupMessage(null);
-    setExistingPatient(null);
+    setLookupError(null);
     setError(null);
     try {
       const result = await api.consultarDni(dni, controller.signal);
       if (controller.signal.aborted) return;
-      setFormData((prev) => prev.dni === dni ? { ...prev, nombres: result.nombres, apellidos: result.apellidos } : prev);
-      setExistingPatient(result.paciente || null);
-      setLookupMessage({ ok: true, text: result.origen === 'medisync'
-        ? 'Este paciente ya está registrado en MediSync. Puedes usar su ficha existente.'
-        : 'Nombres y apellidos encontrados. Revisa los datos y completa la ficha antes de guardar.' });
+      const fields = Object.fromEntries(Object.keys(emptyPatient).filter((key) => result[key] != null).map((key) => [key, result[key]]));
+      setFormData((prev) => prev.dni === dni ? { ...prev, ...fields } : prev);
     } catch (failure) {
-      if (!controller.signal.aborted) setLookupMessage({ ok: false, text: extractErrorMessage(failure) });
+      if (!controller.signal.aborted) setLookupError(failure.response?.status === 429
+        ? 'Espera un momento antes de volver a buscar. Puedes completar los datos manualmente.'
+        : 'No se pudieron completar los datos. Revisa el DNI o ingrésalos manualmente.');
     } finally {
       if (lookup.current === controller) setIsLookingUp(false);
     }
@@ -73,7 +71,7 @@ export const PacienteModal = ({ isOpen, onClose, onSuccess }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (isLookingUp || existingPatient) return;
+    if (isLookingUp || isSubmitting) return;
     if (formData.dni.trim().length < 8) {
       setError('El DNI o documento debe tener al menos 8 caracteres.');
       return;
@@ -83,8 +81,8 @@ export const PacienteModal = ({ isOpen, onClose, onSuccess }) => {
     setError(null);
 
     try {
-      const nuevoPaciente = await api.crearPaciente(formData);
-      onSuccess(`Paciente ${nuevoPaciente.nombre_completo} registrado exitosamente.`, nuevoPaciente);
+      const nuevoPaciente = await api.guardarPaciente(formData);
+      onSuccess(`Datos de ${nuevoPaciente.nombre_completo} guardados correctamente.`, nuevoPaciente);
       onClose();
     } catch (err) {
       setError(extractErrorMessage(err));
@@ -133,17 +131,13 @@ export const PacienteModal = ({ isOpen, onClose, onSuccess }) => {
           </button>
           </div>
           <p className="text-xs text-slate-600">Consulta nombres y apellidos con un DNI de 8 dígitos. También puedes completar los datos manualmente.</p>
-          {lookupMessage && <div role="status" aria-live="polite" className={`flex gap-2 text-sm ${lookupMessage.ok ? 'text-emerald-900' : 'text-amber-900'}`}>
-            {lookupMessage.ok ? <CheckCircle size={19} className="shrink-0" /> : <WarningCircle size={19} className="shrink-0" />}
-            <p>{lookupMessage.text}</p>
+          {lookupError && <div role="status" aria-live="polite" className="flex gap-2 text-sm text-amber-900">
+            <WarningCircle size={19} className="shrink-0" />
+            <p>{lookupError}</p>
           </div>}
-          {existingPatient && <button type="button" className="btn btn-secondary" onClick={() => {
-            onSuccess(`El paciente ${existingPatient.nombre_completo} ya está registrado. Se conservó su ficha existente.`, existingPatient);
-            close();
-          }}>Usar paciente registrado</button>}
         </div>
 
-        <fieldset disabled={isSubmitting || isLookingUp || Boolean(existingPatient)} className="space-y-4">
+        <fieldset disabled={isSubmitting || isLookingUp} className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1">
             <label htmlFor="patient-names" className="text-sm font-bold text-slate-700">Nombres *</label>
@@ -177,8 +171,9 @@ export const PacienteModal = ({ isOpen, onClose, onSuccess }) => {
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="space-y-1">
-            <label className="text-sm font-bold text-slate-700">Fecha Nacimiento *</label>
+            <label htmlFor="patient-birth-date" className="text-sm font-bold text-slate-700">Fecha Nacimiento *</label>
             <input
+              id="patient-birth-date"
               type="date"
               required
               name="fecha_nacimiento"
@@ -282,7 +277,7 @@ export const PacienteModal = ({ isOpen, onClose, onSuccess }) => {
           </button>
           <button
             type="submit"
-            disabled={isSubmitting || isLookingUp || Boolean(existingPatient)}
+            disabled={isSubmitting || isLookingUp}
             className="px-5 py-2 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-xs transition-colors cursor-pointer disabled:bg-slate-300"
           >
             {isSubmitting ? 'Registrando...' : 'Guardar Paciente'}

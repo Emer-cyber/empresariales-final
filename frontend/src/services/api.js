@@ -107,6 +107,11 @@ export const api = {
     return data;
   },
 
+  guardarPaciente: async (pacienteData) => {
+    const { data } = await apiClient.post('/pacientes/registrar/', pacienteData);
+    return data;
+  },
+
   getHistorialClinico: async (pacienteId) => {
     const response = await apiClient.get(`/pacientes/${pacienteId}/historial-clinico/`);
     return response.data;

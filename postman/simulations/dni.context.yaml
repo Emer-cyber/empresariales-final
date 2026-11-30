@@ -4,12 +4,14 @@ evidence:
   - Existing hotel CodartReniecProvider maps result.first_name, first_last_name and second_last_name.
   - Hotel configuration has provider codart enabled with a private bearer token.
   - Live provider returned HTTP 422 for invalid document 00000000.
+  - User-authorized live response includes birth_date; private values are not retained in fixtures.
 assumptions:
   - Success payload structure follows the existing hotel adapter, not a published official specification.
   - Mock names and documents are fictional and must never be used as live lookup targets.
 checks:
   - Django sends bearer authentication and a GET to the configured provider endpoint.
   - Success maps names without creating a patient.
+  - Success also normalizes birth_date; absent or invalid dates are not invented.
   - Not found, authentication failure, quota, unavailable, malformed JSON and timeout remain recoverable.
 unverified:
   - Accuracy and availability of names for real people are not established by synthetic tests.
