@@ -43,7 +43,7 @@ export const EspecialidadPicker = ({
           1. Seleccione la Especialidad Médica
         </label>
         {selectedId && (
-          <span className="text-xs font-semibold text-emerald-600">✓ Seleccionado</span>
+          <span className="text-sm font-semibold text-emerald-600">✓ Seleccionado</span>
         )}
       </div>
 
@@ -82,8 +82,8 @@ export const EspecialidadPicker = ({
                     }`}
                   />
                 </div>
-                <p className="text-xs text-slate-500 line-clamp-2 mt-0.5">{esp.descripcion}</p>
-                <div className="mt-2 text-[11px] font-medium text-slate-400">
+                <p className="text-sm text-slate-500 line-clamp-2 mt-0.5">{esp.descripcion}</p>
+                <div className="mt-2 text-xs font-medium text-slate-500">
                   {esp.total_medicos} {esp.total_medicos === 1 ? 'médico disponible' : 'médicos disponibles'}
                 </div>
               </div>

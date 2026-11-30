@@ -1,6 +1,7 @@
 from django.db import models
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
 from datetime import date
 
 
@@ -54,6 +55,7 @@ class PerfilMedico(models.Model):
     horario_fin = models.TimeField(default="16:00:00", verbose_name="Horario Fin")
     duracion_cita_minutos = models.PositiveIntegerField(
         default=30,
+        validators=[MinValueValidator(1)],
         verbose_name="Duración por Cita (min)"
     )
     biografia = models.TextField(blank=True, verbose_name="Biografía / Perfil Profesional")
@@ -178,7 +180,11 @@ class CitaMedica(models.Model):
         verbose_name = "Cita Médica"
         verbose_name_plural = "Citas Médicas"
         ordering = ["-fecha", "-hora"]
-        unique_together = ('medico', 'fecha', 'hora')
+        constraints = [
+            models.UniqueConstraint(fields=["medico", "fecha", "hora"],
+                                    condition=~models.Q(estado="CANCELADA"),
+                                    name="unique_active_medical_slot"),
+        ]
         indexes = [
             models.Index(fields=['fecha', 'estado']),
             models.Index(fields=['medico', 'fecha']),
@@ -305,7 +311,7 @@ class DetalleReceta(models.Model):
     )
     dosis = models.CharField(max_length=100, verbose_name="Dosis (ej. 1 tableta, 5ml)")
     frecuencia = models.CharField(max_length=100, verbose_name="Frecuencia (ej. Cada 8 horas)")
-    duracion_dias = models.PositiveIntegerField(default=5, verbose_name="Duración (días)")
+    duracion_dias = models.PositiveIntegerField(default=5, validators=[MinValueValidator(1)], verbose_name="Duración (días)")
     instrucciones_especificas = models.CharField(
         max_length=255,
         blank=True,

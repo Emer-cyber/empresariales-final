@@ -1,5 +1,6 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
+from .auth_views import SessionView, LoginView, LogoutView
 from .views import (
     EspecialidadViewSet,
     PerfilMedicoViewSet,
@@ -19,6 +20,9 @@ router.register(r"medicamentos", MedicamentoViewSet, basename="medicamento")
 router.register(r"recetas", RecetaMedicaViewSet, basename="receta")
 
 urlpatterns = [
+    path("auth/session/", SessionView.as_view()),
+    path("auth/login/", LoginView.as_view()),
+    path("auth/logout/", LogoutView.as_view()),
     path("dashboard/stats/", DashboardStatsAPIView.as_view(), name="dashboard-stats"),
     path("", include(router.urls)),
 ]

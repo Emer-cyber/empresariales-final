@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from django.contrib.auth.models import User
+from django.utils import timezone
 from django.db import transaction
 from .models import (
     Especialidad,
@@ -47,6 +47,14 @@ class PerfilMedicoSerializer(serializers.ModelSerializer):
         ]
 
 
+    def validate(self, attrs):
+        start = attrs.get("horario_inicio", self.instance.horario_inicio if self.instance else None)
+        end = attrs.get("horario_fin", self.instance.horario_fin if self.instance else None)
+        if start is not None and end is not None and start >= end:
+            raise serializers.ValidationError({"horario_fin": "Debe ser posterior al horario de inicio."})
+        return attrs
+
+
 class PacienteSerializer(serializers.ModelSerializer):
     nombre_completo = serializers.CharField(read_only=True)
     edad = serializers.IntegerField(read_only=True)
@@ -74,7 +82,14 @@ class PacienteSerializer(serializers.ModelSerializer):
         cleaned = value.strip()
         if len(cleaned) < 8:
             raise serializers.ValidationError("El documento o DNI debe tener al menos 8 dígitos.")
+        if not cleaned.isascii() or not cleaned.isdigit():
+            raise serializers.ValidationError("El documento debe contener solo dígitos.")
         return cleaned
+
+    def validate_fecha_nacimiento(self, value):
+        if value > timezone.localdate():
+            raise serializers.ValidationError("La fecha de nacimiento no puede estar en el futuro.")
+        return value
 
 
 class MedicamentoSerializer(serializers.ModelSerializer):
@@ -184,30 +199,43 @@ class CitaMedicaSerializer(serializers.ModelSerializer):
             "historial_consulta",
         ]
         read_only_fields = ["fecha_creacion", "fecha_actualizacion"]
+        validators = []  # La validación de turnos activos se comparte con disponibilidad.
 
     def validate(self, attrs):
-        """
-        Validación a nivel de serializador DRF para garantizar respuestas semánticas 400 Bad Request.
-        Impide solapamiento de horarios para un mismo médico.
-        """
-        medico = attrs.get("medico") or (self.instance.medico if self.instance else None)
-        fecha = attrs.get("fecha") or (self.instance.fecha if self.instance else None)
-        hora = attrs.get("hora") or (self.instance.hora if self.instance else None)
-        estado = attrs.get("estado", "PENDIENTE")
-
-        if medico and fecha and hora and estado != "CANCELADA":
-            query = CitaMedica.objects.filter(
-                medico=medico,
-                fecha=fecha,
-                hora=hora
-            ).exclude(estado="CANCELADA")
-
-            if self.instance:
-                query = query.exclude(pk=self.instance.pk)
-
-            if query.exists():
-                raise serializers.ValidationError(
-                    {"hora": f"El Dr(a). {medico.nombre_completo} ya tiene una cita reservada el día {fecha} a las {hora}. Por favor elija otro turno."}
-                )
-
+        from .scheduling import validate_appointment
+        instance = self.instance
+        if "estado" in attrs:
+            if not instance and attrs["estado"] != "PENDIENTE":
+                raise serializers.ValidationError({"estado": "Las reservas nuevas deben estar pendientes."})
+            if instance and attrs["estado"] != instance.estado:
+                raise serializers.ValidationError({"estado": "Use la acción cambiar-estado para modificar el estado."})
+        if instance and instance.estado in ("ATENDIDA", "CANCELADA"):
+            raise serializers.ValidationError("Una cita finalizada no puede modificarse.")
+        medico = attrs.get("medico", instance.medico if instance else None)
+        fecha = attrs.get("fecha", instance.fecha if instance else None)
+        hora = attrs.get("hora", instance.hora if instance else None)
+        if medico and fecha and hora:
+            validate_appointment(medico, fecha, hora, instance.pk if instance else None)
         return attrs
+
+
+class PrescriptionItemInputSerializer(serializers.Serializer):
+    medicamento_id = serializers.PrimaryKeyRelatedField(queryset=Medicamento.objects.all(), source="medicamento")
+    dosis = serializers.CharField(max_length=100)
+    frecuencia = serializers.CharField(max_length=100)
+    duracion_dias = serializers.IntegerField(min_value=1, max_value=365)
+    instrucciones_especificas = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
+
+
+class AttentionInputSerializer(serializers.Serializer):
+    diagnostico = serializers.CharField()
+    sintomas_encontrados = serializers.CharField(required=False, allow_blank=True, default="")
+    plan_tratamiento = serializers.CharField()
+    indicaciones_receta = serializers.CharField(required=False, allow_blank=True, default="")
+    medicamentos = PrescriptionItemInputSerializer(many=True, required=False, default=list)
+
+    def validate_medicamentos(self, items):
+        identifiers = [item["medicamento"].pk for item in items]
+        if len(identifiers) != len(set(identifiers)):
+            raise serializers.ValidationError("Cada medicamento debe aparecer una sola vez en la receta.")
+        return items

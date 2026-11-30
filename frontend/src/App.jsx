@@ -1,103 +1,63 @@
-import React, { useState } from 'react';
-import Navbar, { ROLES } from './components/layout/Navbar';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import Navbar from './components/layout/Navbar';
 import Toast from './components/layout/Toast';
 import DashboardView from './views/DashboardView';
 import CitasView from './views/CitasView';
 import AgendarCitaView from './views/AgendarCitaView';
 import PacientesView from './views/PacientesView';
 import MedicamentosView from './views/MedicamentosView';
-import { Info } from '@phosphor-icons/react';
+import { LoginView } from './views/LoginView';
+import { ROLES } from './config/navigation';
+import api, { extractErrorMessage } from './services/api';
 
 export function App() {
+  const [user, setUser] = useState(null);
+  const [displayDate] = useState(() => new Intl.DateTimeFormat('es-PE', { dateStyle: 'long', timeZone: 'America/Lima' }).format(new Date()));
+  const [checking, setChecking] = useState(true);
+  const [sessionError, setSessionError] = useState(null);
   const [currentTab, setCurrentTab] = useState('dashboard');
-  const [currentRole, setCurrentRole] = useState('RECEPCION');
+  const [bookingPatient, setBookingPatient] = useState(null);
   const [toast, setToast] = useState(null);
-
-  const showToast = ({ type = 'success', message }) => {
-    setToast({ type, message });
-    setTimeout(() => {
-      setToast((prev) => (prev?.message === message ? null : prev));
-    }, 4500);
-  };
-
-  const handleRoleChange = (newRole) => {
-    setCurrentRole(newRole);
-    const roleInfo = ROLES[newRole];
-    showToast({
-      type: 'success',
-      message: `Modo simulado: ${roleInfo.nombre} (${roleInfo.subtitulo})`,
-    });
-
-    // Redirección inteligente de pestañas según el rol
-    if (newRole === 'MEDICO' && (currentTab === 'agendar' || currentTab === 'medicamentos')) {
-      setCurrentTab('citas');
-    } else if (newRole === 'FARMACIA') {
-      setCurrentTab('medicamentos');
-    } else if (newRole === 'RECEPCION' && currentTab === 'medicamentos') {
-      setCurrentTab('citas');
-    }
-  };
-
-  const activeRoleConfig = ROLES[currentRole] || ROLES.RECEPCION;
-
-  return (
-    <div className="min-h-[100dvh] flex flex-col bg-slate-50 text-slate-900">
-      {/* Barra de Navegación con Selector de Rol */}
-      <Navbar
-        currentTab={currentTab}
-        onSelectTab={setCurrentTab}
-        currentRole={currentRole}
-        onSelectRole={handleRoleChange}
-      />
-
-      {/* Banner contextual de rol activo */}
-      <div className="bg-slate-100/80 border-b border-slate-200 py-1.5 px-4 text-center">
-        <div className="max-w-7xl mx-auto flex items-center justify-center gap-2 text-[11px] text-slate-600">
-          <Info size={14} className="text-emerald-600" weight="bold" />
-          <span>
-            Perfil activo en demo: <strong className="text-slate-900">{activeRoleConfig.nombre}</strong> —{' '}
-            <span className="text-slate-500">{activeRoleConfig.subtitulo}</span>
-          </span>
-        </div>
-      </div>
-
-      {/* Contenido Principal de la Vista */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {currentTab === 'dashboard' && (
-          <DashboardView onNavigate={setCurrentTab} onShowToast={showToast} currentRole={currentRole} />
-        )}
-        {currentTab === 'citas' && (
-          <CitasView onNavigate={setCurrentTab} onShowToast={showToast} currentRole={currentRole} />
-        )}
-        {currentTab === 'agendar' && (
-          <AgendarCitaView onShowToast={showToast} currentRole={currentRole} />
-        )}
-        {currentTab === 'pacientes' && (
-          <PacientesView onNavigate={setCurrentTab} onShowToast={showToast} currentRole={currentRole} />
-        )}
-        {currentTab === 'medicamentos' && (
-          <MedicamentosView onShowToast={showToast} currentRole={currentRole} />
-        )}
-      </main>
-
-      {/* Notificaciones Flotantes Toast */}
-      <Toast toast={toast} onClose={() => setToast(null)} />
-
-      {/* Footer Institucional Académico */}
-      <footer className="mt-auto bg-white border-t border-slate-200 py-6">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <div>
-            <span className="font-bold text-slate-700">MediSync</span> — Proyecto Final Integrador de Desarrollo de Aplicaciones Empresariales (DAE)
-          </div>
-          <div className="flex items-center gap-4">
-            <span>Arquitectura Desacoplada (Django REST Framework + React)</span>
-            <span className="text-slate-300">•</span>
-            <span className="font-semibold text-emerald-700">Arequipa, 2026</span>
-          </div>
-        </div>
-      </footer>
-    </div>
-  );
+  const toastTimer = useRef(null);
+  const showToast = useCallback((value) => {
+    clearTimeout(toastTimer.current); setToast(value);
+    toastTimer.current = setTimeout(() => setToast(null), 6500);
+  }, []);
+  const acceptSession = useCallback((account) => {
+    setUser(account); setCurrentTab(ROLES[account.role].tabs[0]); setSessionError(null);
+  }, []);
+  useEffect(() => {
+    let active = true;
+    api.session().then((account) => { if (active && account) acceptSession(account); })
+      .catch((error) => { if (active) setSessionError(extractErrorMessage(error)); })
+      .finally(() => { if (active) setChecking(false); });
+    const expired = () => { setUser(null); setSessionError('Tu sesión ha caducado. Vuelve a ingresar.'); };
+    window.addEventListener('medisync:session-expired', expired);
+    return () => { active = false; clearTimeout(toastTimer.current); window.removeEventListener('medisync:session-expired', expired); };
+  }, [acceptSession]);
+  async function logout() {
+    try { await api.logout(); setUser(null); setToast(null); }
+    catch (error) { showToast({ type: 'error', message: extractErrorMessage(error) }); }
+  }
+  function navigate(tab, patientId = null) {
+    if (!ROLES[user.role].tabs.includes(tab)) return;
+    setBookingPatient(patientId); setCurrentTab(tab);
+  }
+  if (checking) return <div role="status" className="min-h-dvh flex items-center justify-center text-slate-600">Preparando tu espacio de trabajo…</div>;
+  if (!user) return <LoginView key={sessionError || 'login'} onLogin={acceptSession} initialError={sessionError} />;
+  return <div className="app-shell">
+    <a className="skip-link" href="#main-content">Saltar al contenido</a>
+    <Navbar currentTab={currentTab} onSelectTab={navigate} user={user} onLogout={logout} />
+    <main id="main-content" className="app-content">
+      <div className="workspace-meta"><span className="eyebrow">ESPACIO DE TRABAJO / {ROLES[user.role].nombre}</span><span>{displayDate}</span></div>
+      {currentTab === 'dashboard' && <DashboardView onNavigate={navigate} />}
+      {currentTab === 'citas' && <CitasView onNavigate={navigate} onShowToast={showToast} currentRole={user.role} />}
+      {currentTab === 'agendar' && <AgendarCitaView onShowToast={showToast} initialPatientId={bookingPatient} />}
+      {currentTab === 'pacientes' && <PacientesView onNavigate={navigate} onShowToast={showToast} currentRole={user.role} />}
+      {currentTab === 'medicamentos' && <MedicamentosView onShowToast={showToast} />}
+    </main>
+    <Toast toast={toast} onClose={() => setToast(null)} />
+    <footer className="app-footer"><span><strong>MediSync</strong> · Gestión clínica integral</span><span>Desarrollo de Aplicaciones Empresariales · 2026</span></footer>
+  </div>;
 }
-
 export default App;

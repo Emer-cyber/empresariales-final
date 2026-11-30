@@ -1,14 +1,9 @@
 import React from 'react';
 import {
   CalendarCheck,
-  User,
   Plus,
-  Info,
   WarningCircle,
-  Stethoscope,
-  Clock,
-  Calendar,
-} from '@phosphor-icons/react';
+  } from '@phosphor-icons/react';
 
 export const ResumenReserva = ({
   pacientes = [],
@@ -39,7 +34,7 @@ export const ResumenReserva = ({
       </div>
 
       {error && (
-        <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2.5">
+        <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-start gap-2.5">
           <WarningCircle size={18} weight="fill" className="shrink-0 mt-0.5 text-rose-500" />
           <div className="font-medium leading-relaxed">{error}</div>
         </div>
@@ -48,20 +43,20 @@ export const ResumenReserva = ({
       {/* Selector de Paciente */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <label className="text-xs font-bold text-slate-700">Seleccionar Paciente *</label>
+          <label htmlFor="booking-patient" className="text-sm font-bold text-slate-700">Seleccionar Paciente *</label>
           <button
             type="button"
             onClick={onNuevoPacienteClick}
-            className="flex items-center gap-1 text-xs font-semibold text-emerald-600 hover:text-emerald-700 hover:underline cursor-pointer"
+            className="flex items-center gap-1 text-sm font-semibold text-emerald-600 hover:text-emerald-700 hover:underline cursor-pointer"
           >
             <Plus size={13} weight="bold" />
             <span>Registrar Nuevo Paciente</span>
           </button>
         </div>
-        <select
+        <select id="booking-patient"
           value={selectedPacienteId || ''}
           onChange={(e) => onSelectPaciente(e.target.value ? Number(e.target.value) : null)}
-          className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+          className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 "
         >
           <option value="">-- Elija un paciente de la lista --</option>
           {pacientes.map((p) => (
@@ -74,48 +69,48 @@ export const ResumenReserva = ({
 
       {/* Motivo de Consulta */}
       <div className="space-y-1.5">
-        <label className="text-xs font-bold text-slate-700">Motivo de Consulta / Síntomas *</label>
-        <textarea
+        <label htmlFor="booking-reason" className="text-sm font-bold text-slate-700">Motivo de Consulta / Síntomas *</label>
+        <textarea id="booking-reason"
           rows={2}
           value={motivo}
           onChange={(e) => onChangeMotivo(e.target.value)}
           placeholder="Describa brevemente el malestar o motivo de la visita médica..."
-          className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white resize-none"
+          className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500  resize-none"
         />
       </div>
 
       {/* Triaje Inicial Opcional */}
       <div className="space-y-1.5">
-        <label className="text-xs font-bold text-slate-700">Notas de Triaje (Opcional)</label>
-        <input
+        <label htmlFor="booking-triage" className="text-sm font-bold text-slate-700">Notas de Triaje (Opcional)</label>
+        <input id="booking-triage"
           type="text"
           value={notasTriaje}
           onChange={(e) => onChangeNotasTriaje(e.target.value)}
           placeholder="ej. Presión 120/80, Temp 36.8°C, Peso 68kg"
-          className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+          className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 "
         />
       </div>
 
       {/* Resumen Box */}
-      <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2">
-        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+      <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm space-y-2">
+        <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
           Resumen de la Cita
         </div>
         <div className="grid grid-cols-2 gap-2 text-slate-700">
           <div>
-            <span className="text-slate-400 block">Especialidad:</span>
+            <span className="text-slate-500 block">Especialidad:</span>
             <span className="font-semibold">{especialidad ? especialidad.nombre : 'Por seleccionar'}</span>
           </div>
           <div>
-            <span className="text-slate-400 block">Médico:</span>
+            <span className="text-slate-500 block">Médico:</span>
             <span className="font-semibold">{medico ? medico.nombre_completo : 'Por seleccionar'}</span>
           </div>
           <div>
-            <span className="text-slate-400 block">Fecha:</span>
+            <span className="text-slate-500 block">Fecha:</span>
             <span className="font-semibold">{fecha || 'Por seleccionar'}</span>
           </div>
           <div>
-            <span className="text-slate-400 block">Turno:</span>
+            <span className="text-slate-500 block">Turno:</span>
             <span className="font-semibold text-emerald-700">{hora || 'Por seleccionar'}</span>
           </div>
         </div>
@@ -126,13 +121,13 @@ export const ResumenReserva = ({
         type="button"
         disabled={!isReady || isSubmitting}
         onClick={onSubmit}
-        className={`w-full py-3 rounded-xl text-xs font-bold text-white tracking-wide uppercase transition-all shadow-sm ${
+        className={`w-full py-3 rounded-xl text-sm font-bold text-white tracking-wide transition-all shadow-sm ${
           isReady && !isSubmitting
             ? 'bg-emerald-600 hover:bg-emerald-700 cursor-pointer shadow-emerald-600/20'
             : 'bg-slate-300 cursor-not-allowed'
         }`}
       >
-        {isSubmitting ? 'Confirmando Reserva...' : 'Confirmar y Agendar Cita Médica'}
+        {isSubmitting ? 'Confirmando Reserva...' : 'Confirmar reserva'}
       </button>
     </div>
   );

@@ -1,13 +1,15 @@
+import { localDate } from '../utils/date';
+import { ErrorState } from '../components/common/ErrorState';
 import React, { useState, useEffect } from 'react';
 import { EspecialidadPicker } from '../components/booking/EspecialidadPicker';
 import { MedicoPicker } from '../components/booking/MedicoPicker';
 import { TurnosGrid } from '../components/booking/TurnosGrid';
 import { ResumenReserva } from '../components/booking/ResumenReserva';
 import { PacienteModal } from '../components/patients/PacienteModal';
-import { CalendarPlus, CheckCircle, WarningCircle } from '@phosphor-icons/react';
+import { CalendarPlus } from '@phosphor-icons/react';
 import api, { extractErrorMessage } from '../services/api';
 
-export const AgendarCitaView = ({ onCitaCreada, onShowToast }) => {
+export const AgendarCitaView = ({ onCitaCreada, onShowToast, initialPatientId = null }) => {
   // Estado levantado en el componente contenedor (Lifting State Up)
   const [especialidades, setEspecialidades] = useState([]);
   const [selectedEspecialidadId, setSelectedEspecialidadId] = useState(null);
@@ -16,13 +18,13 @@ export const AgendarCitaView = ({ onCitaCreada, onShowToast }) => {
   const [selectedMedicoId, setSelectedMedicoId] = useState(null);
 
   const [fecha, setFecha] = useState(() => {
-    return new Date().toISOString().split('T')[0];
+    return localDate();
   });
   const [turnos, setTurnos] = useState([]);
   const [selectedHora, setSelectedHora] = useState(null);
 
   const [pacientes, setPacientes] = useState([]);
-  const [selectedPacienteId, setSelectedPacienteId] = useState(null);
+  const [selectedPacienteId, setSelectedPacienteId] = useState(initialPatientId);
 
   const [motivo, setMotivo] = useState('');
   const [notasTriaje, setNotasTriaje] = useState('');
@@ -33,6 +35,7 @@ export const AgendarCitaView = ({ onCitaCreada, onShowToast }) => {
   const [loadingTurnos, setLoadingTurnos] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);
+  const [turnosError, setTurnosError] = useState(null);
 
   // Modal para registrar paciente en caliente
   const [isPacienteModalOpen, setIsPacienteModalOpen] = useState(false);
@@ -59,20 +62,18 @@ export const AgendarCitaView = ({ onCitaCreada, onShowToast }) => {
       }
     };
     initData();
-  }, []);
+  }, [onShowToast]);
 
   // 2. Cuando cambia la especialidad, cargar médicos correspondientes
   useEffect(() => {
-    if (!selectedEspecialidadId) {
-      setMedicos([]);
-      setSelectedMedicoId(null);
-      return;
-    }
+    if (!selectedEspecialidadId) return;
 
+    let active = true;
     const fetchMedicos = async () => {
       try {
         setLoadingMedicos(true);
         const docs = await api.getMedicos(selectedEspecialidadId);
+        if (!active) return;
         setMedicos(docs);
         if (docs.length > 0) {
           setSelectedMedicoId(docs[0].id);
@@ -82,48 +83,59 @@ export const AgendarCitaView = ({ onCitaCreada, onShowToast }) => {
           setSelectedHora(null);
         }
       } catch (err) {
+        if (!active) return;
         onShowToast({ type: 'error', message: extractErrorMessage(err) });
       } finally {
-        setLoadingMedicos(false);
+        if (active) setLoadingMedicos(false);
       }
     };
     fetchMedicos();
-  }, [selectedEspecialidadId]);
+    return () => { active = false; };
+  }, [selectedEspecialidadId, onShowToast]);
 
   // 3. Cuando cambia el médico o la fecha, cargar turnos disponibles
   useEffect(() => {
-    if (!selectedMedicoId || !fecha) {
-      setTurnos([]);
-      setSelectedHora(null);
-      return;
-    }
+    if (!selectedMedicoId || !fecha) return;
 
+    let active = true;
     const fetchTurnos = async () => {
       try {
         setLoadingTurnos(true);
+        setTurnosError(null);
         const res = await api.getTurnosDisponibles(selectedMedicoId, fecha);
+        if (!active) return;
         setTurnos(res.turnos || []);
         setSelectedHora(null); // Resetear turno elegido
       } catch (err) {
+        if (!active) return;
+        setTurnosError(extractErrorMessage(err));
         setTurnos([]);
       } finally {
-        setLoadingTurnos(false);
+        if (active) setLoadingTurnos(false);
       }
     };
     fetchTurnos();
+    return () => { active = false; };
   }, [selectedMedicoId, fecha]);
 
   // Callbacks para levantar estado desde componentes hijos
   const handleSelectEspecialidad = (espId) => {
     setSelectedEspecialidadId(espId);
+    setSelectedMedicoId(null);
+    setSelectedHora(null);
+    setTurnos([]);
   };
 
   const handleSelectMedico = (medId) => {
     setSelectedMedicoId(medId);
+    setSelectedHora(null);
+    setTurnos([]);
   };
 
   const handleChangeFecha = (newFecha) => {
     setFecha(newFecha);
+    setSelectedHora(null);
+    setTurnos([]);
   };
 
   const handleSelectHora = (hora) => {
@@ -138,6 +150,7 @@ export const AgendarCitaView = ({ onCitaCreada, onShowToast }) => {
 
   // Enviar formulario al backend DRF
   const handleSubmitCita = async () => {
+    if (isSubmitting || loadingTurnos || loadingMedicos || !selectedHora) return;
     setIsSubmitting(true);
     setSubmitError(null);
 
@@ -190,12 +203,12 @@ export const AgendarCitaView = ({ onCitaCreada, onShowToast }) => {
               Agendar Nueva Cita Médica
             </h1>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-sm text-slate-500 mt-1">
             Flujo guiado de asignación clínica. Seleccione especialidad, profesional, fecha y paciente.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-semibold px-3 py-1.5 bg-emerald-50 text-emerald-800 rounded-xl border border-emerald-200 w-fit">
+        <div className="flex items-center gap-2 text-sm font-semibold px-3 py-1.5 bg-emerald-50 text-emerald-800 rounded-xl border border-emerald-200 w-fit">
           <span>✓ Validación en Servidor Activa</span>
         </div>
       </div>
@@ -226,6 +239,7 @@ export const AgendarCitaView = ({ onCitaCreada, onShowToast }) => {
 
           {/* Paso 3: Turnos y Horarios */}
           <section className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+            {turnosError && <ErrorState message={turnosError} />}
             <TurnosGrid
               fecha={fecha}
               onChangeFecha={handleChangeFecha}
@@ -238,7 +252,7 @@ export const AgendarCitaView = ({ onCitaCreada, onShowToast }) => {
         </div>
 
         {/* Columna Derecha: Resumen de Reserva y Confirmación */}
-        <div className="lg:col-span-5 sticky top-24">
+        <div className="lg:col-span-5 lg:sticky lg:top-28">
           <ResumenReserva
             pacientes={pacientes}
             selectedPacienteId={selectedPacienteId}
@@ -260,11 +274,11 @@ export const AgendarCitaView = ({ onCitaCreada, onShowToast }) => {
       </div>
 
       {/* Modal para crear paciente si no existe */}
-      <PacienteModal
+      {isPacienteModalOpen && <PacienteModal
         isOpen={isPacienteModalOpen}
         onClose={() => setIsPacienteModalOpen(false)}
         onSuccess={handlePacienteCreado}
-      />
+      />}
     </div>
   );
 };

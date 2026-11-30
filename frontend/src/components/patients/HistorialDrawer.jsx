@@ -7,11 +7,10 @@ import {
   Pill,
   Calendar,
   Clock,
-  UserCircle,
   WarningCircle,
   ShieldWarning,
 } from '@phosphor-icons/react';
-import api from '../../services/api';
+import api, { extractErrorMessage } from '../../services/api';
 
 export const HistorialDrawer = ({ isOpen, onClose, pacienteId }) => {
   const [data, setData] = useState(null);
@@ -20,8 +19,6 @@ export const HistorialDrawer = ({ isOpen, onClose, pacienteId }) => {
 
   useEffect(() => {
     if (isOpen && pacienteId) {
-      setLoading(true);
-      setError(null);
       api
         .getHistorialClinico(pacienteId)
         .then((res) => {
@@ -29,7 +26,7 @@ export const HistorialDrawer = ({ isOpen, onClose, pacienteId }) => {
           setLoading(false);
         })
         .catch((err) => {
-          setError('No se pudo cargar el historial clínico del paciente.');
+          setError(extractErrorMessage(err));
           setLoading(false);
         });
     }
@@ -48,43 +45,43 @@ export const HistorialDrawer = ({ isOpen, onClose, pacienteId }) => {
       {loading ? (
         <SkeletonLoader type="table" count={3} />
       ) : error ? (
-        <div className="p-4 bg-rose-50 text-rose-700 text-xs rounded-xl flex items-center gap-2">
+        <div className="p-4 bg-rose-50 text-rose-700 text-sm rounded-xl flex items-center gap-2">
           <WarningCircle size={18} weight="fill" />
           <span>{error}</span>
         </div>
       ) : (
         <div className="space-y-6">
           {/* Ficha Resumen Paciente */}
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
             <div>
-              <span className="text-slate-400 block text-[10px] uppercase font-bold">Teléfono</span>
+              <span className="text-slate-500 block text-xs uppercase font-bold">Teléfono</span>
               <span className="font-semibold text-slate-800">{data.paciente.telefono}</span>
             </div>
             <div>
-              <span className="text-slate-400 block text-[10px] uppercase font-bold">Dirección</span>
+              <span className="text-slate-500 block text-xs uppercase font-bold">Dirección</span>
               <span className="font-semibold text-slate-800 truncate block">{data.paciente.direccion || 'No especificada'}</span>
             </div>
             <div>
-              <span className="text-slate-400 block text-[10px] uppercase font-bold">Alergias</span>
+              <span className="text-slate-500 block text-xs uppercase font-bold">Alergias</span>
               <span className="font-semibold text-rose-700 flex items-center gap-1">
                 <ShieldWarning size={14} />
                 {data.paciente.alergias}
               </span>
             </div>
             <div>
-              <span className="text-slate-400 block text-[10px] uppercase font-bold">Total Citas</span>
+              <span className="text-slate-500 block text-xs uppercase font-bold">Total Citas</span>
               <span className="font-semibold text-emerald-700">{data.total_citas} consultas registradas</span>
             </div>
           </div>
 
           {/* Línea de tiempo de atenciones */}
           <div className="space-y-4">
-            <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+            <h4 className="text-sm font-bold text-slate-500 uppercase tracking-wider">
               Línea de Tiempo de Consultas y Recetas
             </h4>
 
             {data.historial.length === 0 ? (
-              <div className="p-8 text-center bg-slate-50 border border-dashed border-slate-200 rounded-xl text-xs text-slate-500">
+              <div className="p-8 text-center bg-slate-50 border border-dashed border-slate-200 rounded-xl text-sm text-slate-500">
                 El paciente aún no cuenta con citas o atenciones registradas en el sistema.
               </div>
             ) : (
@@ -101,20 +98,20 @@ export const HistorialDrawer = ({ isOpen, onClose, pacienteId }) => {
                       {/* Cabecera de la Cita */}
                       <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs">
+                          <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-sm">
                             #{c.id}
                           </div>
                           <div>
-                            <span className="text-xs font-bold text-slate-800">
-                              Dr(a). {c.medico_detalle?.nombre_completo}
+                            <span className="text-sm font-bold text-slate-800">
+                              {c.medico_detalle?.nombre_completo}
                             </span>
-                            <span className="text-[11px] text-slate-400 ml-2">
+                            <span className="text-xs text-slate-500 ml-2">
                               ({c.medico_detalle?.especialidad_nombre})
                             </span>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-3 text-xs">
+                        <div className="flex items-center gap-3 text-sm">
                           <span className="text-slate-500 flex items-center gap-1">
                             <Calendar size={14} />
                             {c.fecha}
@@ -128,7 +125,7 @@ export const HistorialDrawer = ({ isOpen, onClose, pacienteId }) => {
                       </div>
 
                       {/* Motivo y Triaje */}
-                      <div className="text-xs space-y-1">
+                      <div className="text-sm space-y-1">
                         <div className="text-slate-500">
                           <strong className="text-slate-700">Motivo: </strong> {c.motivo_consulta}
                         </div>
@@ -141,7 +138,7 @@ export const HistorialDrawer = ({ isOpen, onClose, pacienteId }) => {
 
                       {/* Detalle Clínico si está Atendida */}
                       {tieneHistorial && (
-                        <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80 text-xs space-y-2 mt-2">
+                        <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80 text-sm space-y-2 mt-2">
                           <div className="flex items-center gap-1.5 text-emerald-800 font-bold">
                             <FileText size={16} weight="bold" />
                             <span>Diagnóstico: {c.historial_consulta.diagnostico}</span>
@@ -158,33 +155,33 @@ export const HistorialDrawer = ({ isOpen, onClose, pacienteId }) => {
                           {/* Receta Médica asociada */}
                           {receta && (
                             <div className="mt-3 pt-3 border-t border-slate-200 space-y-2">
-                              <div className="flex items-center justify-between text-xs font-bold text-slate-800">
+                              <div className="flex items-center justify-between text-sm font-bold text-slate-800">
                                 <span className="flex items-center gap-1.5 text-indigo-700">
                                   <Pill size={15} weight="bold" />
                                   Receta N° {receta.codigo_receta}
                                 </span>
-                                <span className="text-[10px] text-slate-400 font-normal">
+                                <span className="text-xs text-slate-500 font-normal">
                                   Emitida el {new Date(receta.fecha_emision).toLocaleDateString()}
                                 </span>
                               </div>
 
                               <div className="space-y-1.5 pl-2 border-l-2 border-indigo-200">
                                 {receta.detalles.map((d) => (
-                                  <div key={d.id} className="text-xs text-slate-700">
+                                  <div key={d.id} className="text-sm text-slate-700">
                                     <span className="font-semibold text-slate-900">
                                       • {d.medicamento_detalle?.nombre_generico}
                                     </span>
                                     <span className="text-slate-500"> ({d.medicamento_detalle?.presentacion}): </span>
                                     <span>{d.dosis} {d.frecuencia} por {d.duracion_dias} días. </span>
                                     {d.instrucciones_especificas && (
-                                      <span className="text-slate-400 italic">[{d.instrucciones_especificas}]</span>
+                                      <span className="text-slate-500 italic">[{d.instrucciones_especificas}]</span>
                                     )}
                                   </div>
                                 ))}
                               </div>
 
                               {receta.indicaciones_generales && (
-                                <p className="text-[11px] text-slate-500 italic mt-1">
+                                <p className="text-xs text-slate-500 italic mt-1">
                                   Indicaciones: {receta.indicaciones_generales}
                                 </p>
                               )}

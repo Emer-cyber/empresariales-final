@@ -56,7 +56,7 @@ export const PacienteModal = ({ isOpen, onClose, onSuccess }) => {
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-center gap-2">
             <WarningCircle size={18} weight="fill" className="shrink-0 text-rose-500" />
             <span>{error}</span>
           </div>
@@ -64,7 +64,7 @@ export const PacienteModal = ({ isOpen, onClose, onSuccess }) => {
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-700">DNI / Documento *</label>
+            <label className="text-sm font-bold text-slate-700">DNI / Documento *</label>
             <input
               type="text"
               required
@@ -73,11 +73,11 @@ export const PacienteModal = ({ isOpen, onClose, onSuccess }) => {
               value={formData.dni}
               onChange={handleChange}
               placeholder="8 dígitos"
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs bg-white font-mono"
+              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm  font-mono"
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-700">Nombres *</label>
+            <label className="text-sm font-bold text-slate-700">Nombres *</label>
             <input
               type="text"
               required
@@ -85,11 +85,11 @@ export const PacienteModal = ({ isOpen, onClose, onSuccess }) => {
               value={formData.nombres}
               onChange={handleChange}
               placeholder="Nombres completos"
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs bg-white"
+              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm "
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-700">Apellidos *</label>
+            <label className="text-sm font-bold text-slate-700">Apellidos *</label>
             <input
               type="text"
               required
@@ -97,30 +97,30 @@ export const PacienteModal = ({ isOpen, onClose, onSuccess }) => {
               value={formData.apellidos}
               onChange={handleChange}
               placeholder="Apellidos completos"
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs bg-white"
+              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm "
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-700">Fecha Nacimiento *</label>
+            <label className="text-sm font-bold text-slate-700">Fecha Nacimiento *</label>
             <input
               type="date"
               required
               name="fecha_nacimiento"
               value={formData.fecha_nacimiento}
               onChange={handleChange}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs bg-white"
+              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm "
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-700">Género</label>
+            <label className="text-sm font-bold text-slate-700">Género</label>
             <select
               name="genero"
               value={formData.genero}
               onChange={handleChange}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs bg-white"
+              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm "
             >
               <option value="M">Masculino</option>
               <option value="F">Femenino</option>
@@ -128,12 +128,12 @@ export const PacienteModal = ({ isOpen, onClose, onSuccess }) => {
             </select>
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-700">Grupo Sanguíneo</label>
+            <label className="text-sm font-bold text-slate-700">Grupo Sanguíneo</label>
             <select
               name="grupo_sanguineo"
               value={formData.grupo_sanguineo}
               onChange={handleChange}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs bg-white font-semibold"
+              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm  font-semibold"
             >
               <option value="O+">O Positivo (O+)</option>
               <option value="O-">O Negativo (O-)</option>
@@ -149,7 +149,7 @@ export const PacienteModal = ({ isOpen, onClose, onSuccess }) => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-700">Teléfono *</label>
+            <label className="text-sm font-bold text-slate-700">Teléfono *</label>
             <input
               type="tel"
               required
@@ -157,43 +157,43 @@ export const PacienteModal = ({ isOpen, onClose, onSuccess }) => {
               value={formData.telefono}
               onChange={handleChange}
               placeholder="ej. 958123456"
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs bg-white"
+              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm "
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-700">Correo Electrónico</label>
+            <label className="text-sm font-bold text-slate-700">Correo Electrónico</label>
             <input
               type="email"
               name="email"
               value={formData.email}
               onChange={handleChange}
               placeholder="ej. correo@dominio.com"
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs bg-white"
+              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm "
             />
           </div>
         </div>
 
         <div className="space-y-1">
-          <label className="text-xs font-bold text-slate-700">Dirección Residencial</label>
+          <label className="text-sm font-bold text-slate-700">Dirección Residencial</label>
           <input
             type="text"
             name="direccion"
             value={formData.direccion}
             onChange={handleChange}
             placeholder="Calle, Número, Distrito, Ciudad"
-            className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs bg-white"
+            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm "
           />
         </div>
 
         <div className="space-y-1">
-          <label className="text-xs font-bold text-slate-700">Alergias Conocidas</label>
+          <label className="text-sm font-bold text-slate-700">Alergias Conocidas</label>
           <input
             type="text"
             name="alergias"
             value={formData.alergias}
             onChange={handleChange}
             placeholder="ej. Penicilina, AINEs, Ninguna conocida..."
-            className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs bg-white"
+            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm "
           />
         </div>
 
@@ -201,14 +201,14 @@ export const PacienteModal = ({ isOpen, onClose, onSuccess }) => {
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+            className="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="px-5 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-xs transition-colors cursor-pointer disabled:bg-slate-300"
+            className="px-5 py-2 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-xs transition-colors cursor-pointer disabled:bg-slate-300"
           >
             {isSubmitting ? 'Registrando...' : 'Guardar Paciente'}
           </button>

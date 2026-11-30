@@ -5,6 +5,12 @@ from rest_framework.views import APIView
 from django_filters.rest_framework import DjangoFilterBackend
 from django.utils import timezone
 from django.db.models import Count
+from django.db import transaction, IntegrityError
+from django.db.models.deletion import ProtectedError
+from rest_framework.exceptions import ValidationError
+from .permissions import ClinicalPermission, user_role
+from .scheduling import appointment_error, validate_appointment
+from .serializers import AttentionInputSerializer
 from datetime import datetime, timedelta, time
 import uuid
 
@@ -30,19 +36,27 @@ from .serializers import (
 )
 
 
-class EspecialidadViewSet(viewsets.ModelViewSet):
+class ClinicalModelViewSet(viewsets.ModelViewSet):
+    def destroy(self, request, *args, **kwargs):
+        try:
+            return super().destroy(request, *args, **kwargs)
+        except ProtectedError:
+            return Response({"error": "Este registro tiene datos asociados. Desactívelo en lugar de eliminarlo."}, status=409)
+
+
+class EspecialidadViewSet(ClinicalModelViewSet):
     """
     API ViewSet para gestión de Especialidades Médicas.
     Soporta operaciones CRUD (GET, POST, PUT, DELETE) con códigos HTTP semánticos.
     """
-    queryset = Especialidad.objects.all().order_by("nombre")
+    queryset = Especialidad.objects.prefetch_related("medicos").all().order_by("nombre")
     serializer_class = EspecialidadSerializer
     filter_backends = [DjangoFilterBackend, filters.SearchFilter]
     filterset_fields = ["activa"]
     search_fields = ["nombre", "descripcion"]
 
 
-class PerfilMedicoViewSet(viewsets.ModelViewSet):
+class PerfilMedicoViewSet(ClinicalModelViewSet):
     """
     API ViewSet para gestión de Médicos.
     Incluye endpoint especializado para cálculo de turnos y disponibilidad horaria.
@@ -87,11 +101,13 @@ class PerfilMedicoViewSet(viewsets.ModelViewSet):
             fecha=fecha_consulta
         ).exclude(estado="CANCELADA").values_list("hora", flat=True)
 
-        horas_ocupadas_str = {h.strftime("%H:%M") for h in citas_ocupadas}
+        occupied_hours = list(citas_ocupadas)
 
         # Generar bloques según horario del médico
         turnos = []
         duracion = medico.duracion_cita_minutos
+        if duracion <= 0:
+            return Response({"error": "Duración de cita inválida."}, status=400)
         hora_actual = datetime.combine(fecha_consulta, medico.horario_inicio)
         hora_limite = datetime.combine(fecha_consulta, medico.horario_fin)
 
@@ -99,7 +115,7 @@ class PerfilMedicoViewSet(viewsets.ModelViewSet):
             hora_fmt = hora_actual.strftime("%H:%M")
             turnos.append({
                 "hora": hora_fmt,
-                "disponible": hora_fmt not in horas_ocupadas_str,
+                "disponible": appointment_error(medico, fecha_consulta, hora_actual.time(), occupied_hours=occupied_hours) is None,
             })
             hora_actual += timedelta(minutes=duracion)
 
@@ -111,7 +127,7 @@ class PerfilMedicoViewSet(viewsets.ModelViewSet):
         }, status=status.HTTP_200_OK)
 
 
-class PacienteViewSet(viewsets.ModelViewSet):
+class PacienteViewSet(ClinicalModelViewSet):
     """
     API ViewSet para gestión de Pacientes y su Historial Clínico.
     """
@@ -122,6 +138,12 @@ class PacienteViewSet(viewsets.ModelViewSet):
     search_fields = ["dni", "nombres", "apellidos", "telefono", "email"]
     ordering_fields = ["apellidos", "fecha_registro"]
 
+    def destroy(self, request, *args, **kwargs):
+        patient = self.get_object()
+        if patient.citas.exists():
+            return Response({"error": "El paciente tiene citas registradas y debe conservarse en el historial."}, status=409)
+        return super().destroy(request, *args, **kwargs)
+
     @action(detail=True, methods=["get"], url_path="historial-clinico")
     def historial_clinico(self, request, pk=None):
         """
@@ -130,7 +152,7 @@ class PacienteViewSet(viewsets.ModelViewSet):
         """
         paciente = self.get_object()
         citas = CitaMedica.objects.filter(paciente=paciente).select_related(
-            "medico", "medico__especialidad"
+            "medico", "medico__user", "medico__especialidad"
         ).prefetch_related(
             "historial_consulta__receta__detalles__medicamento"
         ).order_by("-fecha", "-hora")
@@ -143,7 +165,7 @@ class PacienteViewSet(viewsets.ModelViewSet):
         }, status=status.HTTP_200_OK)
 
 
-class CitaMedicaViewSet(viewsets.ModelViewSet):
+class CitaMedicaViewSet(ClinicalModelViewSet):
     """
     API ViewSet para operaciones CRUD completas y transiciones de estado de Citas Médicas.
     """
@@ -168,24 +190,56 @@ class CitaMedicaViewSet(viewsets.ModelViewSet):
     ]
     ordering_fields = ["fecha", "hora", "estado"]
 
+    def destroy(self, request, *args, **kwargs):
+        cita = self.get_object()
+        if cita.estado in ("ATENDIDA", "EN_ATENCION") or ConsultaHistorial.objects.filter(cita=cita).exists():
+            return Response({"error": "Las citas con atención deben conservarse en el historial."}, status=409)
+        return super().destroy(request, *args, **kwargs)
+
+    def get_queryset(self):
+        query = super().get_queryset()
+        if user_role(self.request.user) == "MEDICO":
+            query = query.filter(medico__user=self.request.user)
+        return query
+
+    def perform_create(self, serializer):
+        try:
+            with transaction.atomic():
+                PerfilMedico.objects.select_for_update().get(pk=serializer.validated_data["medico"].pk)
+                validate_appointment(serializer.validated_data["medico"], serializer.validated_data["fecha"], serializer.validated_data["hora"])
+                serializer.save()
+        except IntegrityError:
+            raise ValidationError({"hora": "El turno acaba de ser reservado. Seleccione otro horario."})
+
+    def perform_update(self, serializer):
+        try:
+            with transaction.atomic():
+                doctor = serializer.validated_data.get("medico", serializer.instance.medico)
+                PerfilMedico.objects.select_for_update().get(pk=doctor.pk)
+                validate_appointment(doctor, serializer.validated_data.get("fecha", serializer.instance.fecha), serializer.validated_data.get("hora", serializer.instance.hora), serializer.instance.pk)
+                serializer.save()
+        except IntegrityError:
+            raise ValidationError({"hora": "El turno ya está ocupado."})
+
+    @transaction.atomic
     @action(detail=True, methods=["post"], url_path="cambiar-estado")
     def cambiar_estado(self, request, pk=None):
         """
         Acción personalizada para transicionar estados:
         PENDIENTE -> CONFIRMADA -> EN_ATENCION -> ATENDIDA o CANCELADA.
         """
-        cita = self.get_object()
+        target = self.get_object()
+        cita = CitaMedica.objects.select_for_update().get(pk=target.pk)
         nuevo_estado = request.data.get("estado")
-        estados_validos = [choice[0] for choice in CitaMedica.ESTADO_CHOICES]
-
-        if nuevo_estado not in estados_validos:
-            return Response(
-                {"error": f"Estado inválido. Opciones permitidas: {estados_validos}"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
+        transitions = {"PENDIENTE": {"CONFIRMADA", "CANCELADA"},
+                       "CONFIRMADA": {"EN_ATENCION", "CANCELADA"},
+                       "EN_ATENCION": set(), "ATENDIDA": set(), "CANCELADA": set()}
+        if nuevo_estado not in transitions[cita.estado]:
+            return Response({"error": "Esta transición de estado no está permitida. Finalice la atención desde la consulta."}, status=400)
+        if user_role(request.user) == "MEDICO" and nuevo_estado != "EN_ATENCION":
+            return Response({"error": "Solo recepción puede confirmar o cancelar citas."}, status=403)
         cita.estado = nuevo_estado
-        cita.save()
+        cita.save(update_fields=["estado", "fecha_actualizacion"])
         return Response(
             {
                 "mensaje": f"Cita #{cita.id} actualizada al estado '{cita.get_estado_display()}'.",
@@ -201,67 +255,35 @@ class CitaMedicaViewSet(viewsets.ModelViewSet):
         Crea ConsultaHistorial, prescribe RecetaMedica y DetalleReceta en una transacción atómica,
         y actualiza el estado de la cita a 'ATENDIDA'.
         """
-        cita = self.get_object()
-
-        if hasattr(cita, "historial_consulta"):
-            return Response(
-                {"error": "Esta cita médica ya cuenta con una atención e historial registrado."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        diagnostico = request.data.get("diagnostico")
-        sintomas = request.data.get("sintomas_encontrados", "")
-        plan = request.data.get("plan_tratamiento", "")
-        medicamentos_receta = request.data.get("medicamentos", [])
-        indicaciones_receta = request.data.get("indicaciones_receta", "")
-
-        if not diagnostico or not plan:
-            return Response(
-                {"error": "Los campos 'diagnostico' y 'plan_tratamiento' son obligatorios."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        # Crear consulta
-        consulta = ConsultaHistorial.objects.create(
-            cita=cita,
-            diagnostico=diagnostico,
-            sintomas_encontrados=sintomas,
-            plan_tratamiento=plan,
-        )
-
-        # Si se recetan medicamentos, crear la receta
-        if medicamentos_receta:
-            codigo_receta = f"REC-{uuid.uuid4().hex[:8].upper()}"
-            receta = RecetaMedica.objects.create(
-                consulta=consulta,
-                codigo_receta=codigo_receta,
-                indicaciones_generales=indicaciones_receta,
-            )
-            for item in medicamentos_receta:
-                DetalleReceta.objects.create(
-                    receta=receta,
-                    medicamento_id=item.get("medicamento_id"),
-                    dosis=item.get("dosis", "1 unidad"),
-                    frecuencia=item.get("frecuencia", "Cada 8 horas"),
-                    duracion_dias=item.get("duracion_dias", 3),
-                    instrucciones_especificas=item.get("instrucciones_especificas", ""),
-                )
-
-        cita.estado = "ATENDIDA"
-        cita.save()
-
-        # Recargar para serializar con todos los detalles
-        cita.refresh_from_db()
-        return Response(
-            {
-                "mensaje": f"Atención clínica registrada exitosamente para la Cita #{cita.id}.",
-                "cita": CitaMedicaSerializer(cita).data,
-            },
-            status=status.HTTP_201_CREATED,
-        )
+        target = self.get_object()
+        payload = AttentionInputSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        data = payload.validated_data
+        # La consulta, sus fármacos y el cierre de cita se confirman juntos.
+        with transaction.atomic():
+            cita = CitaMedica.objects.select_for_update().get(pk=target.pk)
+            if cita.estado not in ("CONFIRMADA", "EN_ATENCION"):
+                return Response({"error": "Solo se pueden atender citas confirmadas o en atención."}, status=400)
+            if ConsultaHistorial.objects.filter(cita=cita).exists():
+                return Response({"error": "Esta cita ya tiene una atención registrada."}, status=400)
+            consulta = ConsultaHistorial.objects.create(
+                cita=cita, diagnostico=data["diagnostico"],
+                sintomas_encontrados=data["sintomas_encontrados"],
+                plan_tratamiento=data["plan_tratamiento"])
+            if data["medicamentos"]:
+                receta = RecetaMedica.objects.create(
+                    consulta=consulta, codigo_receta=f"REC-{uuid.uuid4().hex[:8].upper()}",
+                    indicaciones_generales=data["indicaciones_receta"])
+                for item in data["medicamentos"]:
+                    DetalleReceta.objects.create(receta=receta, **item)
+            cita.estado = "ATENDIDA"
+            cita.save(update_fields=["estado", "fecha_actualizacion"])
+        return Response({"mensaje": "Atención clínica registrada correctamente.",
+                         "cita": CitaMedicaSerializer(cita).data}, status=201)
 
 
-class MedicamentoViewSet(viewsets.ModelViewSet):
+
+class MedicamentoViewSet(ClinicalModelViewSet):
     """
     API ViewSet para gestión del catálogo de Medicamentos.
     """
@@ -296,7 +318,9 @@ class DashboardStatsAPIView(APIView):
     Endpoint de agregación y métricas en tiempo real para el Dashboard de React.
     """
     def get(self, request):
-        hoy = timezone.now().date()
+        if user_role(request.user) not in ("ADMIN", "RECEPCION"):
+            return Response({"error": "El panel global requiere permisos de recepción."}, status=403)
+        hoy = timezone.localdate()
 
         total_citas_hoy = CitaMedica.objects.filter(fecha=hoy).count()
         citas_pendientes = CitaMedica.objects.filter(estado="PENDIENTE").count()
@@ -314,7 +338,7 @@ class DashboardStatsAPIView(APIView):
 
         # Últimas 5 citas registradas
         ultimas_citas = CitaMedica.objects.select_related(
-            "paciente", "medico", "medico__especialidad"
+            "paciente", "medico", "medico__user", "medico__especialidad"
         ).order_by("-fecha_creacion")[:5]
 
         return Response({

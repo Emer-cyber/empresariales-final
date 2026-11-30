@@ -1,3 +1,4 @@
+import { localDate } from '../../utils/date';
 import React from 'react';
 import { Calendar, Clock, Check } from '@phosphor-icons/react';
 
@@ -16,7 +17,7 @@ export const TurnosGrid = ({
           <label className="text-sm font-bold text-slate-800">
             3. Seleccione Fecha y Turno de Atención
           </label>
-          <p className="text-xs text-slate-500">
+          <p className="text-sm text-slate-500">
             Los turnos en verde están disponibles para reserva inmediata.
           </p>
         </div>
@@ -26,10 +27,11 @@ export const TurnosGrid = ({
           <Calendar size={18} className="text-slate-500" />
           <input
             type="date"
+            aria-label="Fecha de la cita"
             value={fecha}
-            min={new Date().toISOString().split('T')[0]}
+            min={localDate()}
             onChange={(e) => onChangeFecha(e.target.value)}
-            className="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
           />
         </div>
       </div>
@@ -41,7 +43,7 @@ export const TurnosGrid = ({
           ))}
         </div>
       ) : turnos.length === 0 ? (
-        <div className="p-4 text-center bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-500">
+        <div className="p-4 text-center bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-500">
           No hay turnos configurados para este día. Por favor elija otra fecha.
         </div>
       ) : (
@@ -54,8 +56,8 @@ export const TurnosGrid = ({
               return (
                 <div
                   key={t.hora}
-                  className="px-3 py-2 rounded-lg bg-slate-100 border border-slate-200 text-slate-400 text-xs font-medium text-center line-through cursor-not-allowed select-none"
-                  title="Turno ya reservado"
+                  className="px-3 py-2 rounded-lg bg-slate-100 border border-slate-200 text-slate-500 text-sm font-medium text-center line-through cursor-not-allowed select-none"
+                  title="Turno ocupado o no disponible"
                 >
                   {t.hora}
                 </div>
@@ -67,7 +69,8 @@ export const TurnosGrid = ({
                 key={t.hora}
                 type="button"
                 onClick={() => onSelectHora(t.hora)}
-                className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                aria-pressed={isSelected}
+                className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-bold transition-all cursor-pointer ${
                   isSelected
                     ? 'bg-emerald-600 text-white ring-2 ring-emerald-600/30 shadow-xs'
                     : 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 hover:border-emerald-300'

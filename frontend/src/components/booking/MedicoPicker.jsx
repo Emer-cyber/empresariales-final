@@ -1,5 +1,5 @@
 import React from 'react';
-import { UserCircleCheck, Clock, IdentificationCard, Phone } from '@phosphor-icons/react';
+import { UserCircleCheck, Clock, Phone } from '@phosphor-icons/react';
 
 export const MedicoPicker = ({
   medicos = [],
@@ -32,7 +32,7 @@ export const MedicoPicker = ({
           2. Seleccione al Profesional Médico
         </label>
         {selectedId && (
-          <span className="text-xs font-semibold text-emerald-600">✓ Médico asignado</span>
+          <span className="text-sm font-semibold text-emerald-600">✓ Médico asignado</span>
         )}
       </div>
 
@@ -59,20 +59,20 @@ export const MedicoPicker = ({
                     </div>
                     <div>
                       <h4 className="text-sm font-bold text-slate-900">{med.nombre_completo}</h4>
-                      <p className="text-xs font-medium text-emerald-700">{med.especialidad_nombre}</p>
+                      <p className="text-sm font-medium text-emerald-700">{med.especialidad_nombre}</p>
                     </div>
                   </div>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                  <span className="text-xs font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
                     {med.numero_colegiatura}
                   </span>
                 </div>
 
                 {med.biografia && (
-                  <p className="mt-2.5 text-xs text-slate-600 line-clamp-2">{med.biografia}</p>
+                  <p className="mt-2.5 text-sm text-slate-600 line-clamp-2">{med.biografia}</p>
                 )}
               </div>
 
-              <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+              <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
                 <span className="flex items-center gap-1">
                   <Clock size={13} />
                   {med.horario_inicio.substring(0, 5)} - {med.horario_fin.substring(0, 5)}

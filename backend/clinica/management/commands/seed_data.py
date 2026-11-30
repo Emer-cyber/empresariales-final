@@ -1,5 +1,5 @@
 from django.core.management.base import BaseCommand
-from django.contrib.auth.models import User
+from django.contrib.auth.models import User, Group
 from django.utils import timezone
 from datetime import date, time, timedelta
 from clinica.models import (
@@ -23,7 +23,15 @@ class Command(BaseCommand):
         # 1. Superusuario
         if not User.objects.filter(username="admin").exists():
             User.objects.create_superuser("admin", "admin@medisync.pe", "admin123")
-            self.stdout.write(self.style.SUCCESS("✓ Superusuario creado: admin / admin123"))
+            self.stdout.write(self.style.SUCCESS("[OK] Superusuario de demostración creado."))
+
+        for username, group_name, password in (("recepcion", "Recepcion", "recepcion123"), ("farmacia", "Farmacia", "farmacia123")):
+            group, _ = Group.objects.get_or_create(name=group_name)
+            account, created = User.objects.get_or_create(username=username, defaults={"first_name": group_name})
+            if created:
+                account.set_password(password)
+                account.save()
+            account.groups.add(group)
 
         # 2. Especialidades
         especialidades_data = [
@@ -42,7 +50,7 @@ class Command(BaseCommand):
                 defaults={"descripcion": desc, "icono": icono, "activa": True}
             )
             especialidades[nombre] = esp
-        self.stdout.write(self.style.SUCCESS("✓ 6 Especialidades registradas."))
+        self.stdout.write(self.style.SUCCESS("[OK] 6 Especialidades registradas."))
 
         # 3. Médicos (Usuarios + Perfiles)
         medicos_data = [
@@ -57,12 +65,13 @@ class Command(BaseCommand):
 
         medicos = []
         for username, fname, lname, esp_name, cmp_num, telf, h_ini, h_fin, duracion in medicos_data:
-            u, _ = User.objects.get_or_create(
+            u, created = User.objects.get_or_create(
                 username=username,
                 defaults={"first_name": fname, "last_name": lname, "email": f"{username}@medisync.pe"}
             )
-            u.set_password("medico123")
-            u.save()
+            if created:
+                u.set_password("medico123")
+                u.save()
 
             med, _ = PerfilMedico.objects.get_or_create(
                 user=u,
@@ -78,7 +87,7 @@ class Command(BaseCommand):
                 }
             )
             medicos.append(med)
-        self.stdout.write(self.style.SUCCESS(f"✓ {len(medicos)} Médicos registrados con credenciales."))
+        self.stdout.write(self.style.SUCCESS(f"[OK] {len(medicos)} Médicos registrados con credenciales."))
 
         # 4. Pacientes (10 pacientes diversos con patologías y alergias)
         pacientes_data = [
@@ -111,7 +120,7 @@ class Command(BaseCommand):
                 }
             )
             pacientes.append(pac)
-        self.stdout.write(self.style.SUCCESS(f"✓ {len(pacientes)} Pacientes registrados en la clínica."))
+        self.stdout.write(self.style.SUCCESS(f"[OK] {len(pacientes)} Pacientes registrados en la clínica."))
 
         # 5. Medicamentos (Vademécum ampliado con alertas de stock)
         medicamentos_data = [
@@ -142,10 +151,10 @@ class Command(BaseCommand):
                 }
             )
             medicamentos[cod] = med_obj
-        self.stdout.write(self.style.SUCCESS(f"✓ {len(medicamentos)} Medicamentos en inventario."))
+        self.stdout.write(self.style.SUCCESS(f"[OK] {len(medicamentos)} Medicamentos en inventario."))
 
         # 6. Citas Médicas, Consultas y Recetas
-        hoy = timezone.now().date()
+        hoy = timezone.localdate()
         ayer = hoy - timedelta(days=1)
         anteayer = hoy - timedelta(days=2)
         manana = hoy + timedelta(days=1)
@@ -171,7 +180,7 @@ class Command(BaseCommand):
                 plan_tratamiento="Antibioticoterapia oral por 7 días, antipirético condicional a fiebre, abundante hidratación y reposo por 48 horas.",
             )
             rec1, _ = RecetaMedica.objects.get_or_create(
-                codigo_receta="REC-2026-001",
+                codigo_receta=f"REC-{c1.pk}-DEMO",
                 defaults={
                     "consulta": ch1,
                     "indicaciones_generales": "Tomar los medicamentos tras ingerir alimentos. Evitar bebidas frías.",
@@ -218,7 +227,7 @@ class Command(BaseCommand):
                 plan_tratamiento="Ajuste de dosis antihipertensiva. Dieta hiposódica y caminata diaria de 30 minutos.",
             )
             rec2, _ = RecetaMedica.objects.get_or_create(
-                codigo_receta="REC-2026-002",
+                codigo_receta=f"REC-{c2.pk}-DEMO",
                 defaults={
                     "consulta": ch2,
                     "indicaciones_generales": "Control diario matutino de presión arterial en libreta.",
@@ -255,7 +264,7 @@ class Command(BaseCommand):
                 plan_tratamiento="Inmovilización con tobillera elástica por 10 días, crioterapia local por 15 min 3 veces al día.",
             )
             rec3, _ = RecetaMedica.objects.get_or_create(
-                codigo_receta="REC-2026-003",
+                codigo_receta=f"REC-{c3.pk}-DEMO",
                 defaults={
                     "consulta": ch3,
                     "indicaciones_generales": "Reposo relativo y elevación de miembro inferior.",
@@ -354,5 +363,5 @@ class Command(BaseCommand):
             }
         )
 
-        self.stdout.write(self.style.SUCCESS("✓ Citas médicas históricas, activas y canceladas generadas exitosamente."))
+        self.stdout.write(self.style.SUCCESS("[OK] Citas médicas históricas, activas y canceladas generadas exitosamente."))
         self.stdout.write(self.style.SUCCESS("¡Base de datos de MediSync completamente enriquecida!"))

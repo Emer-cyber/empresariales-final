@@ -1,28 +1,22 @@
-import React, { useState, useEffect } from 'react';
+import { ErrorState } from '../components/common/ErrorState';
+import { useState, useCallback } from 'react';
+import { useApiResource } from '../hooks/useApiResource';
 import {
   CalendarCheck,
-  Funnel,
   MagnifyingGlass,
   Plus,
-  CheckCircle,
-  XCircle,
   FileText,
   Clock,
-  User,
   Stethoscope,
-  Pill,
-} from '@phosphor-icons/react';
+  } from '@phosphor-icons/react';
 import { BadgeStatus } from '../components/common/BadgeStatus';
 import { SkeletonLoader } from '../components/common/SkeletonLoader';
 import { EmptyState } from '../components/common/EmptyState';
+import { HistorialDrawer } from '../components/patients/HistorialDrawer';
 import { AtencionModal } from '../components/appointments/AtencionModal';
 import api, { extractErrorMessage } from '../services/api';
 
 export const CitasView = ({ onNavigate, onShowToast, currentRole = 'RECEPCION' }) => {
-  const [citas, setCitas] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
   // Filtros
   const [estadoFilter, setEstadoFilter] = useState('');
   const [fechaFilter, setFechaFilter] = useState('');
@@ -30,31 +24,16 @@ export const CitasView = ({ onNavigate, onShowToast, currentRole = 'RECEPCION' }
 
   // Cita seleccionada para atender en modal
   const [citaParaAtencion, setCitaParaAtencion] = useState(null);
+  const [historyPatient, setHistoryPatient] = useState(null);
   const [isAtencionModalOpen, setIsAtencionModalOpen] = useState(false);
 
-  const fetchCitas = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const data = await api.getCitas({
-        estado: estadoFilter,
-        fecha: fechaFilter,
-        search: searchQuery,
-      });
-      setCitas(data);
-    } catch (err) {
-      setError(extractErrorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchCitas();
-  }, [estadoFilter, fechaFilter]);
+  const [submittedSearch, setSubmittedSearch] = useState('');
+  const loader = useCallback(() => api.getCitas({ estado: estadoFilter, fecha: fechaFilter, search: submittedSearch }), [estadoFilter, fechaFilter, submittedSearch]);
+  const { data: citas, loading, error, reload: fetchCitas } = useApiResource(loader, []);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
+    setSubmittedSearch(searchQuery);
     fetchCitas();
   };
 
@@ -75,6 +54,7 @@ export const CitasView = ({ onNavigate, onShowToast, currentRole = 'RECEPCION' }
   };
 
   const handleAbrirAtencion = (cita) => {
+    if (cita.estado === 'ATENDIDA') { setHistoryPatient(cita.paciente); return; }
     setCitaParaAtencion(cita);
     setIsAtencionModalOpen(true);
   };
@@ -95,18 +75,18 @@ export const CitasView = ({ onNavigate, onShowToast, currentRole = 'RECEPCION' }
               Agenda y Gestión de Citas
             </h1>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-sm text-slate-500 mt-1">
             Supervisión clínica, cambios de estado en tiempo real y registro de atención médica.
           </p>
         </div>
 
-        <button
+        {currentRole !== 'MEDICO' && <button
           onClick={() => onNavigate('agendar')}
-          className="flex items-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors cursor-pointer w-fit"
+          className="flex items-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold shadow-xs transition-colors cursor-pointer w-fit"
         >
           <Plus size={16} weight="bold" />
           <span>Agendar Cita</span>
-        </button>
+        </button>}
       </div>
 
       {/* Barra de Filtros y Búsqueda */}
@@ -123,7 +103,7 @@ export const CitasView = ({ onNavigate, onShowToast, currentRole = 'RECEPCION' }
             <button
               key={tab.id}
               onClick={() => setEstadoFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 estadoFilter === tab.id
                   ? 'bg-slate-900 text-white shadow-xs'
                   : 'text-slate-600 hover:bg-slate-100'
@@ -135,39 +115,41 @@ export const CitasView = ({ onNavigate, onShowToast, currentRole = 'RECEPCION' }
         </div>
 
         {/* Filtro Fecha y Buscador */}
-        <form onSubmit={handleSearchSubmit} className="flex items-center gap-2.5 w-full md:w-auto">
+        <form onSubmit={handleSearchSubmit} className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
           <input
             type="date"
+            aria-label="Filtrar citas por fecha"
             value={fechaFilter}
             onChange={(e) => setFechaFilter(e.target.value)}
-            className="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-700 bg-white"
+            className="w-full sm:w-auto px-3 py-1.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-700"
           />
           {fechaFilter && (
             <button
               type="button"
               onClick={() => setFechaFilter('')}
-              className="text-[11px] text-slate-400 hover:text-slate-600 underline"
+              className="text-xs text-slate-500 hover:text-slate-600 underline"
             >
               Limpiar
             </button>
           )}
 
-          <div className="relative flex-1 sm:w-64">
+          <div className="relative flex-1 min-w-[150px] sm:w-64">
             <MagnifyingGlass
               size={15}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"
             />
             <input
               type="text"
+              aria-label="Buscar citas"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar por DNI o Paciente..."
-              className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+              className="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 "
             />
           </div>
           <button
             type="submit"
-            className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+            className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition-colors cursor-pointer"
           >
             Buscar
           </button>
@@ -177,6 +159,8 @@ export const CitasView = ({ onNavigate, onShowToast, currentRole = 'RECEPCION' }
       {/* Tabla de Citas */}
       {loading ? (
         <SkeletonLoader type="table" count={6} />
+      ) : error ? (
+        <ErrorState message={error} onRetry={() => fetchCitas()} />
       ) : citas.length === 0 ? (
         <EmptyState
           title="No se encontraron citas médicas"
@@ -187,8 +171,8 @@ export const CitasView = ({ onNavigate, onShowToast, currentRole = 'RECEPCION' }
       ) : (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold text-[11px]">
+            <table className="responsive-table w-full text-left text-sm">
+              <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold text-xs">
                 <tr>
                   <th className="py-3.5 px-6">ID & Horario</th>
                   <th className="py-3.5 px-6">Paciente</th>
@@ -205,51 +189,51 @@ export const CitasView = ({ onNavigate, onShowToast, currentRole = 'RECEPCION' }
                   return (
                     <tr key={c.id} className="hover:bg-slate-50/60 transition-colors">
                       {/* ID y Horario */}
-                      <td className="py-4 px-6 whitespace-nowrap">
+                      <td data-label="Horario" className="py-4 px-6 whitespace-nowrap">
                         <div className="font-bold text-slate-900">#{c.id}</div>
-                        <div className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
+                        <div className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
                           <Clock size={13} />
                           {c.fecha} • {c.hora.substring(0, 5)}
                         </div>
                       </td>
 
                       {/* Paciente */}
-                      <td className="py-4 px-6">
+                      <td data-label="Paciente" className="py-4 px-6">
                         <div className="font-bold text-slate-900">
                           {c.paciente_detalle?.nombre_completo}
                         </div>
-                        <div className="text-[11px] text-slate-400 font-mono">
+                        <div className="text-xs text-slate-500 font-mono">
                           DNI: {c.paciente_detalle?.dni}
                         </div>
                       </td>
 
                       {/* Médico */}
-                      <td className="py-4 px-6">
+                      <td data-label="Profesional" className="py-4 px-6">
                         <div className="font-bold text-slate-800">
                           {c.medico_detalle?.nombre_completo}
                         </div>
-                        <div className="text-[11px] text-emerald-700 font-medium">
+                        <div className="text-xs text-emerald-700 font-medium">
                           {c.medico_detalle?.especialidad_nombre}
                         </div>
                       </td>
 
                       {/* Motivo */}
-                      <td className="py-4 px-6 max-w-xs">
+                      <td data-label="Motivo" className="py-4 px-6 max-w-xs">
                         <p className="line-clamp-2 text-slate-600">{c.motivo_consulta}</p>
                         {c.notas_triaje && (
-                          <span className="text-[10px] text-slate-400 block mt-0.5">
+                          <span className="text-xs text-slate-500 block mt-0.5">
                             Triaje: {c.notas_triaje}
                           </span>
                         )}
                       </td>
 
                       {/* Estado */}
-                      <td className="py-4 px-6 whitespace-nowrap">
+                      <td data-label="Estado" className="py-4 px-6 whitespace-nowrap">
                         <BadgeStatus estado={c.estado} />
                       </td>
 
                       {/* Acciones Condicionadas por Rol */}
-                      <td className="py-4 px-6 text-right whitespace-nowrap">
+                      <td data-label="Acciones" className="py-4 px-6 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
                           {c.estado === 'PENDIENTE' && (
                             <>
@@ -257,40 +241,40 @@ export const CitasView = ({ onNavigate, onShowToast, currentRole = 'RECEPCION' }
                                 <>
                                   <button
                                     onClick={() => handleCambiarEstado(c.id, 'CONFIRMADA')}
-                                    className="px-2.5 py-1 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-lg border border-sky-200 transition-colors cursor-pointer"
+                                    className="px-2.5 py-1 text-sm font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-lg border border-sky-200 transition-colors cursor-pointer"
                                     title="Confirmar asistencia del paciente en recepción"
                                   >
                                     Confirmar
                                   </button>
                                   <button
                                     onClick={() => handleCambiarEstado(c.id, 'CANCELADA')}
-                                    className="px-2.5 py-1 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition-colors cursor-pointer"
+                                    className="px-2.5 py-1 text-sm font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition-colors cursor-pointer"
                                     title="Cancelar Cita"
                                   >
                                     Cancelar
                                   </button>
                                 </>
                               ) : (
-                                <span className="text-[11px] text-slate-400 italic">
+                                <span className="text-xs text-slate-500 italic">
                                   Espera admisión
                                 </span>
                               )}
                             </>
                           )}
 
-                          {c.estado === 'CONFIRMADA' && (
+                          {(c.estado === 'CONFIRMADA' || c.estado === 'EN_ATENCION') && (
                             <>
                               {(currentRole === 'MEDICO' || currentRole === 'ADMIN') ? (
                                 <button
                                   onClick={() => handleAbrirAtencion(c)}
-                                  className="flex items-center gap-1 px-3 py-1 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-xs transition-all cursor-pointer ring-2 ring-emerald-500/30"
+                                  className="flex items-center gap-1 px-3 py-1 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-xs transition-all cursor-pointer ring-2 ring-emerald-500/30"
                                   title="Iniciar Atención Clínica y Emitir Receta"
                                 >
                                   <Stethoscope size={14} weight="bold" />
                                   <span>Atender Cita</span>
                                 </button>
                               ) : (
-                                <span className="text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                                <span className="text-xs text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                                   En consultorio
                                 </span>
                               )}
@@ -300,7 +284,7 @@ export const CitasView = ({ onNavigate, onShowToast, currentRole = 'RECEPCION' }
                           {c.estado === 'ATENDIDA' && tieneHistorial && (
                             <button
                               onClick={() => handleAbrirAtencion(c)}
-                              className={`flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                              className={`flex items-center gap-1 px-2.5 py-1 text-sm font-semibold rounded-lg border transition-colors cursor-pointer ${
                                 currentRole === 'FARMACIA'
                                   ? 'text-indigo-800 bg-indigo-50 hover:bg-indigo-100 border-indigo-200 ring-2 ring-indigo-500/20'
                                   : 'text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border-emerald-200'
@@ -323,12 +307,13 @@ export const CitasView = ({ onNavigate, onShowToast, currentRole = 'RECEPCION' }
       )}
 
       {/* Modal de Atención */}
-      <AtencionModal
+      <HistorialDrawer key={historyPatient} isOpen={!!historyPatient} onClose={() => setHistoryPatient(null)} pacienteId={historyPatient} />
+      {isAtencionModalOpen && <AtencionModal
         isOpen={isAtencionModalOpen}
         onClose={() => setIsAtencionModalOpen(false)}
         cita={citaParaAtencion}
         onSuccess={handleAtencionSuccess}
-      />
+      />}
     </div>
   );
 };

@@ -2,7 +2,8 @@ from django.test import TestCase
 from django.contrib.auth.models import User
 from rest_framework.test import APITestCase
 from rest_framework import status
-from datetime import date, time
+from datetime import date, time, timedelta
+from django.utils import timezone
 from clinica.models import (
     Especialidad,
     PerfilMedico,
@@ -16,6 +17,7 @@ from clinica.models import (
 
 class MediSyncAPITests(APITestCase):
     def setUp(self):
+        self.client.force_authenticate(User.objects.create_superuser(username="api.admin", password="test12345"))
         # Configurar datos base para tests
         self.especialidad = Especialidad.objects.create(
             nombre="Oftalmología",
@@ -35,6 +37,7 @@ class MediSyncAPITests(APITestCase):
             telefono="987654321",
             horario_inicio=time(8, 0),
             horario_fin=time(14, 0),
+            dias_atencion="Todos los días",
             duracion_cita_minutos=30
         )
         self.paciente = Paciente.objects.create(
@@ -64,7 +67,7 @@ class MediSyncAPITests(APITestCase):
         payload = {
             "paciente": self.paciente.id,
             "medico": self.medico.id,
-            "fecha": str(date.today()),
+            "fecha": str((timezone.localdate() + timedelta(days=7))),
             "hora": "10:00:00",
             "motivo_consulta": "Revisión rutinaria de agudeza visual."
         }
@@ -77,7 +80,7 @@ class MediSyncAPITests(APITestCase):
         Valida que el backend impida con 400 Bad Request que un médico tenga
         dos citas en la misma fecha y hora.
         """
-        fecha_test = str(date.today())
+        fecha_test = str((timezone.localdate() + timedelta(days=7)))
         hora_test = "11:00:00"
 
         # Primera cita
@@ -108,7 +111,7 @@ class MediSyncAPITests(APITestCase):
         cita = CitaMedica.objects.create(
             paciente=self.paciente,
             medico=self.medico,
-            fecha=str(date.today()),
+            fecha=str((timezone.localdate() + timedelta(days=7))),
             hora="12:00:00",
             motivo_consulta="Cita para confirmar"
         )
@@ -128,8 +131,9 @@ class MediSyncAPITests(APITestCase):
         cita = CitaMedica.objects.create(
             paciente=self.paciente,
             medico=self.medico,
-            fecha=str(date.today()),
+            fecha=str((timezone.localdate() + timedelta(days=7))),
             hora="12:30:00",
+            estado="CONFIRMADA",
             motivo_consulta="Cita para atender"
         )
         payload = {
@@ -156,7 +160,7 @@ class MediSyncAPITests(APITestCase):
 
     def test_turnos_disponibles_endpoint(self):
         """Valida que /medicos/{id}/turnos-disponibles/?fecha=YYYY-MM-DD retorne bloques horarios."""
-        response = self.client.get(f"/api/v1/medicos/{self.medico.id}/turnos-disponibles/?fecha={str(date.today())}")
+        response = self.client.get(f"/api/v1/medicos/{self.medico.id}/turnos-disponibles/?fecha={str((timezone.localdate() + timedelta(days=7)))}")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIn("turnos", response.data)
         self.assertGreater(len(response.data["turnos"]), 0)

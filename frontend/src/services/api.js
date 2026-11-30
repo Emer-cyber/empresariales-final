@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/v1';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -8,7 +8,16 @@ const apiClient = axios.create({
     'Content-Type': 'application/json',
   },
   timeout: 10000,
+  withCredentials: true,
 });
+
+apiClient.interceptors.response.use((response) => response, (error) => {
+  if (error.response?.status === 403 && error.response?.data?.detail?.includes('credenciales')) {
+    window.dispatchEvent(new Event('medisync:session-expired'));
+  }
+  return Promise.reject(error);
+});
+function applyCsrf(data) { apiClient.defaults.headers.common['X-CSRFToken'] = data.csrfToken; }
 
 // Helper para extraer mensajes de error limpios del backend DRF
 export const extractErrorMessage = (error) => {
@@ -31,6 +40,14 @@ export const extractErrorMessage = (error) => {
 };
 
 export const api = {
+  session: async () => {
+    const { data } = await apiClient.get('/auth/session/'); applyCsrf(data); return data.user;
+  },
+  login: async (username, password) => {
+    await api.session();
+    const { data } = await apiClient.post('/auth/login/', { username, password }); applyCsrf(data); return data.user;
+  },
+  logout: async () => { await apiClient.post('/auth/logout/'); },
   // Dashboard
   getDashboardStats: async () => {
     const response = await apiClient.get('/dashboard/stats/');

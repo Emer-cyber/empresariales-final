@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { ErrorState } from '../components/common/ErrorState';
+import { useState, useCallback } from 'react';
+import { useApiResource } from '../hooks/useApiResource';
 import {
   UsersThree,
   Plus,
@@ -8,47 +10,31 @@ import {
   Phone,
   EnvelopeSimple,
   ShieldWarning,
-  IdentificationCard,
-} from '@phosphor-icons/react';
+  } from '@phosphor-icons/react';
 import { SkeletonLoader } from '../components/common/SkeletonLoader';
 import { EmptyState } from '../components/common/EmptyState';
 import { PacienteModal } from '../components/patients/PacienteModal';
 import { HistorialDrawer } from '../components/patients/HistorialDrawer';
-import api, { extractErrorMessage } from '../services/api';
+import api from '../services/api';
 
-export const PacientesView = ({ onNavigate, onShowToast }) => {
-  const [pacientes, setPacientes] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+export const PacientesView = ({ onNavigate, onShowToast, currentRole = 'RECEPCION' }) => {
   const [search, setSearch] = useState('');
 
   // Modales
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedHistorialId, setSelectedHistorialId] = useState(null);
 
-  const fetchPacientes = async (searchVal = '') => {
-    try {
-      setLoading(true);
-      setError(null);
-      const data = await api.getPacientes(searchVal);
-      setPacientes(data);
-    } catch (err) {
-      setError(extractErrorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchPacientes();
-  }, []);
+  const [submittedSearch, setSubmittedSearch] = useState('');
+  const loader = useCallback(() => api.getPacientes(submittedSearch), [submittedSearch]);
+  const { data: pacientes, loading, error, reload } = useApiResource(loader, []);
+  const fetchPacientes = (query = '') => { setSubmittedSearch(query); reload(); };
 
   const handleSearch = (e) => {
     e.preventDefault();
     fetchPacientes(search);
   };
 
-  const handlePacienteCreado = (msg, nuevo) => {
+  const handlePacienteCreado = (msg) => {
     onShowToast({ type: 'success', message: msg });
     fetchPacientes();
   };
@@ -64,18 +50,18 @@ export const PacientesView = ({ onNavigate, onShowToast }) => {
               Directorio de Pacientes
             </h1>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-sm text-slate-500 mt-1">
             Fichas clínicas maestras, historial de atenciones y prescripciones médicas.
           </p>
         </div>
 
-        <button
+        {currentRole !== 'MEDICO' && <button
           onClick={() => setIsModalOpen(true)}
-          className="flex items-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors cursor-pointer w-fit"
+          className="flex items-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold shadow-xs transition-colors cursor-pointer w-fit"
         >
           <Plus size={16} weight="bold" />
           <span>Registrar Paciente</span>
-        </button>
+        </button>}
       </div>
 
       {/* Buscador */}
@@ -84,25 +70,25 @@ export const PacientesView = ({ onNavigate, onShowToast }) => {
           <div className="relative flex-1">
             <MagnifyingGlass
               size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"
             />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar por DNI, Nombres, Apellidos o Teléfono..."
-              className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+              className="w-full pl-9 pr-3 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 "
             />
           </div>
           <button
             type="submit"
-            className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+            className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-semibold transition-colors cursor-pointer"
           >
             Buscar
           </button>
         </form>
 
-        <span className="text-xs font-medium text-slate-500 hidden sm:block">
+        <span className="text-sm font-medium text-slate-500 hidden sm:block">
           Total: <strong className="text-slate-900">{pacientes.length}</strong> pacientes
         </span>
       </div>
@@ -110,11 +96,13 @@ export const PacientesView = ({ onNavigate, onShowToast }) => {
       {/* Grid de Tarjetas de Pacientes */}
       {loading ? (
         <SkeletonLoader type="cards" count={6} />
+      ) : error ? (
+        <ErrorState message={error} onRetry={() => fetchPacientes(search)} />
       ) : pacientes.length === 0 ? (
         <EmptyState
           title="No se encontraron pacientes"
           description="Registre al primer paciente para iniciar su expediente clínico."
-          actionLabel="Registrar Nuevo Paciente"
+          actionLabel={currentRole !== 'MEDICO' ? 'Registrar Nuevo Paciente' : undefined}
           onAction={() => setIsModalOpen(true)}
         />
       ) : (
@@ -129,27 +117,27 @@ export const PacientesView = ({ onNavigate, onShowToast }) => {
                   <div>
                     <h3 className="text-sm font-bold text-slate-900">{p.nombre_completo}</h3>
                     <div className="flex items-center gap-2 mt-1">
-                      <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 font-bold">
+                      <span className="text-xs font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 font-bold">
                         DNI {p.dni}
                       </span>
-                      <span className="text-xs text-slate-400">•</span>
-                      <span className="text-xs text-slate-600">{p.edad} años</span>
-                      <span className="text-xs text-slate-400">•</span>
-                      <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
+                      <span className="text-sm text-slate-500">•</span>
+                      <span className="text-sm text-slate-600">{p.edad} años</span>
+                      <span className="text-sm text-slate-500">•</span>
+                      <span className="text-sm font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
                         {p.grupo_sanguineo}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-4 space-y-1.5 text-xs text-slate-600">
+                <div className="mt-4 space-y-1.5 text-sm text-slate-600">
                   <div className="flex items-center gap-2">
-                    <Phone size={14} className="text-slate-400" />
+                    <Phone size={14} className="text-slate-500" />
                     <span>{p.telefono}</span>
                   </div>
                   {p.email && (
                     <div className="flex items-center gap-2 truncate">
-                      <EnvelopeSimple size={14} className="text-slate-400" />
+                      <EnvelopeSimple size={14} className="text-slate-500" />
                       <span className="truncate">{p.email}</span>
                     </div>
                   )}
@@ -165,18 +153,18 @@ export const PacientesView = ({ onNavigate, onShowToast }) => {
               <div className="mt-5 pt-3.5 border-t border-slate-100 flex items-center justify-between gap-2">
                 <button
                   onClick={() => setSelectedHistorialId(p.id)}
-                  className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 transition-colors cursor-pointer"
+                  className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 text-sm font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 transition-colors cursor-pointer"
                 >
                   <FileText size={15} />
                   <span>Historial Clínico</span>
                 </button>
-                <button
-                  onClick={() => onNavigate('agendar')}
+                {currentRole !== 'MEDICO' && <button
+                  onClick={() => onNavigate('agendar', p.id)}
                   className="p-2 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-xl border border-emerald-200 transition-colors cursor-pointer"
                   title="Agendar cita para este paciente"
                 >
                   <CalendarPlus size={16} weight="bold" />
-                </button>
+                </button>}
               </div>
             </div>
           ))}
@@ -184,14 +172,14 @@ export const PacientesView = ({ onNavigate, onShowToast }) => {
       )}
 
       {/* Modal Registrar Paciente */}
-      <PacienteModal
+      {isModalOpen && <PacienteModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSuccess={handlePacienteCreado}
-      />
+      />}
 
       {/* Drawer / Modal Historial Clínico */}
-      <HistorialDrawer
+      <HistorialDrawer key={selectedHistorialId}
         isOpen={!!selectedHistorialId}
         onClose={() => setSelectedHistorialId(null)}
         pacienteId={selectedHistorialId}
