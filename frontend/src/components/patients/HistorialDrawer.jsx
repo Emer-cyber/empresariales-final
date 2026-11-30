@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useId, useState } from 'react';
 import { Modal } from '../common/Modal';
 import { BadgeStatus } from '../common/BadgeStatus';
 import { SkeletonLoader } from '../common/SkeletonLoader';
+import { useApiResource } from '../../hooks/useApiResource';
 import {
   FileText,
   Pill,
@@ -9,28 +10,16 @@ import {
   Clock,
   WarningCircle,
   ShieldWarning,
+  CaretDown,
 } from '@phosphor-icons/react';
-import api, { extractErrorMessage } from '../../services/api';
+import api from '../../services/api';
 
 export const HistorialDrawer = ({ isOpen, onClose, pacienteId }) => {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    if (isOpen && pacienteId) {
-      api
-        .getHistorialClinico(pacienteId)
-        .then((res) => {
-          setData(res);
-          setLoading(false);
-        })
-        .catch((err) => {
-          setError(extractErrorMessage(err));
-          setLoading(false);
-        });
-    }
-  }, [isOpen, pacienteId]);
+  const fetchHistory = useCallback(() => isOpen && pacienteId ? api.getHistorialClinico(pacienteId) : Promise.resolve(null), [isOpen, pacienteId]);
+  const { data, loading, error } = useApiResource(fetchHistory);
+  const [expandedId, setExpandedId] = useState(undefined);
+  const openId = expandedId === undefined ? data?.historial[0]?.id : expandedId;
+  const panelPrefix = useId();
 
   if (!isOpen) return null;
 
@@ -77,52 +66,52 @@ export const HistorialDrawer = ({ isOpen, onClose, pacienteId }) => {
           {/* Línea de tiempo de atenciones */}
           <div className="space-y-4">
             <h4 className="text-sm font-bold text-slate-500 uppercase tracking-wider">
-              Línea de Tiempo de Consultas y Recetas
+              Consultas y recetas
             </h4>
+            {data.historial.length > 0 && <p className="text-sm text-slate-500">Selecciona una consulta para ver su diagnóstico, tratamiento y receta.</p>}
 
             {data.historial.length === 0 ? (
               <div className="p-8 text-center bg-slate-50 border border-dashed border-slate-200 rounded-xl text-sm text-slate-500">
                 El paciente aún no cuenta con citas o atenciones registradas en el sistema.
               </div>
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {data.historial.map((c) => {
                   const tieneHistorial = !!c.historial_consulta;
                   const receta = c.historial_consulta?.receta;
+                  const expanded = openId === c.id;
+                  const panelId = `${panelPrefix}-consulta-${c.id}`;
+                  const triggerId = `${panelId}-boton`;
 
                   return (
                     <div
                       key={c.id}
-                      className="p-5 rounded-2xl border border-slate-200 bg-white shadow-xs space-y-3.5"
+                      className={`rounded-2xl border bg-white shadow-xs overflow-hidden ${expanded ? 'border-emerald-200' : 'border-slate-200'}`}
                     >
                       {/* Cabecera de la Cita */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-sm">
-                            #{c.id}
-                          </div>
-                          <div>
-                            <span className="text-sm font-bold text-slate-800">
+                      <button type="button" id={triggerId} aria-expanded={expanded} aria-controls={panelId}
+                        onClick={() => setExpandedId(expanded ? null : c.id)}
+                        className="w-full flex items-start sm:items-center gap-3 p-4 sm:p-5 text-left hover:bg-slate-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-emerald-700">
+                        <span className="w-9 h-9 shrink-0 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center"><Calendar size={19} aria-hidden="true" /></span>
+                        <span className="min-w-0 flex-1 flex flex-wrap items-center justify-between gap-3">
+                          <span className="min-w-0">
+                            <span className="flex items-center gap-3 text-sm font-bold text-slate-900">
+                              {c.fecha.split('-').reverse().join('/')}
+                              <span className="inline-flex items-center gap-1 font-normal text-xs text-slate-500"><Clock size={13} aria-hidden="true" />{c.hora.slice(0, 5)}</span>
+                            </span>
+                            <span className="block mt-1 text-sm font-semibold text-slate-800 break-words">
                               {c.medico_detalle?.nombre_completo}
                             </span>
-                            <span className="text-xs text-slate-500 ml-2">
-                              ({c.medico_detalle?.especialidad_nombre})
+                            <span className="block text-xs text-slate-500">
+                              {c.medico_detalle?.especialidad_nombre}
                             </span>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-3 text-sm">
-                          <span className="text-slate-500 flex items-center gap-1">
-                            <Calendar size={14} />
-                            {c.fecha}
-                          </span>
-                          <span className="text-slate-500 flex items-center gap-1">
-                            <Clock size={14} />
-                            {c.hora}
                           </span>
                           <BadgeStatus estado={c.estado} />
-                        </div>
-                      </div>
+                        </span>
+                        <CaretDown size={19} aria-hidden="true" className={`shrink-0 text-slate-500 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+                      </button>
+
+                      <div id={panelId} role="region" aria-labelledby={triggerId} hidden={!expanded} className="mx-4 sm:mx-5 pb-5 pt-4 border-t border-slate-100 space-y-3.5">{expanded && <>
 
                       {/* Motivo y Triaje */}
                       <div className="text-sm space-y-1">
@@ -155,7 +144,7 @@ export const HistorialDrawer = ({ isOpen, onClose, pacienteId }) => {
                           {/* Receta Médica asociada */}
                           {receta && (
                             <div className="mt-3 pt-3 border-t border-slate-200 space-y-2">
-                              <div className="flex items-center justify-between text-sm font-bold text-slate-800">
+                              <div className="flex flex-wrap gap-2 items-center justify-between text-sm font-bold text-slate-800">
                                 <span className="flex items-center gap-1.5 text-indigo-700">
                                   <Pill size={15} weight="bold" />
                                   Receta N° {receta.codigo_receta}
@@ -189,6 +178,7 @@ export const HistorialDrawer = ({ isOpen, onClose, pacienteId }) => {
                           )}
                         </div>
                       )}
+                      </>}</div>
                     </div>
                   );
                 })}
