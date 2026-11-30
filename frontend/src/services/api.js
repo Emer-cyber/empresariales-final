@@ -79,6 +79,16 @@ export const api = {
     return response.data;
   },
 
+  getPaciente: async (id) => {
+    const { data } = await apiClient.get(`/pacientes/${id}/`);
+    return data;
+  },
+
+  buscarPacientes: async (query, signal) => {
+    const { data } = await apiClient.get('/pacientes/buscar/', { params: { q: query }, signal });
+    return data;
+  },
+
   crearPaciente: async (pacienteData) => {
     const response = await apiClient.post('/pacientes/', pacienteData);
     return response.data;

@@ -23,8 +23,8 @@ export const AgendarCitaView = ({ onCitaCreada, onShowToast, initialPatientId = 
   const [turnos, setTurnos] = useState([]);
   const [selectedHora, setSelectedHora] = useState(null);
 
-  const [pacientes, setPacientes] = useState([]);
-  const [selectedPacienteId, setSelectedPacienteId] = useState(initialPatientId);
+  const [selectedPaciente, setSelectedPaciente] = useState(null);
+  const selectedPacienteId = selectedPaciente?.id;
 
   const [motivo, setMotivo] = useState('');
   const [notasTriaje, setNotasTriaje] = useState('');
@@ -40,17 +40,13 @@ export const AgendarCitaView = ({ onCitaCreada, onShowToast, initialPatientId = 
   // Modal para registrar paciente en caliente
   const [isPacienteModalOpen, setIsPacienteModalOpen] = useState(false);
 
-  // 1. Cargar Especialidades y Pacientes iniciales
+  // 1. Cargar especialidades; los pacientes se consultan solo al buscarlos.
   useEffect(() => {
     const initData = async () => {
       try {
         setLoadingEspecialidades(true);
-        const [espList, pacList] = await Promise.all([
-          api.getEspecialidades(),
-          api.getPacientes(),
-        ]);
+        const espList = await api.getEspecialidades();
         setEspecialidades(espList);
-        setPacientes(pacList);
         // Preseleccionar la primera especialidad para agilizar UX
         if (espList.length > 0) {
           setSelectedEspecialidadId(espList[0].id);
@@ -63,6 +59,15 @@ export const AgendarCitaView = ({ onCitaCreada, onShowToast, initialPatientId = 
     };
     initData();
   }, [onShowToast]);
+
+  // Conservar la selección al agendar desde el directorio de pacientes.
+  useEffect(() => {
+    if (!initialPatientId) return;
+    let active = true;
+    api.getPaciente(initialPatientId).then((patient) => { if (active) setSelectedPaciente(patient); })
+      .catch((error) => { if (active) onShowToast({ type: 'error', message: extractErrorMessage(error) }); });
+    return () => { active = false; };
+  }, [initialPatientId, onShowToast]);
 
   // 2. Cuando cambia la especialidad, cargar médicos correspondientes
   useEffect(() => {
@@ -143,14 +148,13 @@ export const AgendarCitaView = ({ onCitaCreada, onShowToast, initialPatientId = 
   };
 
   const handlePacienteCreado = (mensaje, nuevoPaciente) => {
-    setPacientes((prev) => [nuevoPaciente, ...prev]);
-    setSelectedPacienteId(nuevoPaciente.id);
+    setSelectedPaciente(nuevoPaciente);
     onShowToast({ type: 'success', message: mensaje });
   };
 
   // Enviar formulario al backend DRF
   const handleSubmitCita = async () => {
-    if (isSubmitting || loadingTurnos || loadingMedicos || !selectedHora) return;
+    if (isSubmitting || loadingTurnos || loadingMedicos || !selectedHora || !selectedPacienteId) return;
     setIsSubmitting(true);
     setSubmitError(null);
 
@@ -254,9 +258,8 @@ export const AgendarCitaView = ({ onCitaCreada, onShowToast, initialPatientId = 
         {/* Columna Derecha: Resumen de Reserva y Confirmación */}
         <div className="lg:col-span-5 lg:sticky lg:top-28">
           <ResumenReserva
-            pacientes={pacientes}
-            selectedPacienteId={selectedPacienteId}
-            onSelectPaciente={setSelectedPacienteId}
+            selectedPaciente={selectedPaciente}
+            onSelectPaciente={setSelectedPaciente}
             onNuevoPacienteClick={() => setIsPacienteModalOpen(true)}
             especialidad={selectedEspObj}
             medico={selectedMedObj}

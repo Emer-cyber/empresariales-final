@@ -1,3 +1,4 @@
+import { PatientSearch } from './PatientSearch';
 import React from 'react';
 import {
   CalendarCheck,
@@ -6,8 +7,7 @@ import {
   } from '@phosphor-icons/react';
 
 export const ResumenReserva = ({
-  pacientes = [],
-  selectedPacienteId,
+  selectedPaciente,
   onSelectPaciente,
   onNuevoPacienteClick,
   especialidad,
@@ -22,7 +22,7 @@ export const ResumenReserva = ({
   isSubmitting = false,
   error = null,
 }) => {
-  const isReady = selectedPacienteId && medico && fecha && hora && motivo.trim();
+  const isReady = selectedPaciente && medico && fecha && hora && motivo.trim();
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5 shadow-xs">
@@ -42,7 +42,7 @@ export const ResumenReserva = ({
 
       {/* Selector de Paciente */}
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
           <label htmlFor="booking-patient" className="text-sm font-bold text-slate-700">Seleccionar Paciente *</label>
           <button
             type="button"
@@ -53,18 +53,7 @@ export const ResumenReserva = ({
             <span>Registrar Nuevo Paciente</span>
           </button>
         </div>
-        <select id="booking-patient"
-          value={selectedPacienteId || ''}
-          onChange={(e) => onSelectPaciente(e.target.value ? Number(e.target.value) : null)}
-          className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 "
-        >
-          <option value="">-- Elija un paciente de la lista --</option>
-          {pacientes.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.nombre_completo} (DNI: {p.dni}) - {p.edad} años
-            </option>
-          ))}
-        </select>
+        <PatientSearch patient={selectedPaciente} onSelect={onSelectPaciente} disabled={isSubmitting} />
       </div>
 
       {/* Motivo de Consulta */}

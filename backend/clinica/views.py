@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from django_filters.rest_framework import DjangoFilterBackend
 from django.utils import timezone
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.db import transaction, IntegrityError
 from django.db.models.deletion import ProtectedError
 from rest_framework.exceptions import ValidationError
@@ -13,6 +13,8 @@ from .scheduling import appointment_error, validate_appointment
 from .serializers import AttentionInputSerializer
 from datetime import datetime, timedelta, time
 import uuid
+import re
+import unicodedata
 
 from .models import (
     Especialidad,
@@ -137,6 +139,33 @@ class PacienteViewSet(ClinicalModelViewSet):
     filterset_fields = ["genero", "grupo_sanguineo"]
     search_fields = ["dni", "nombres", "apellidos", "telefono", "email"]
     ordering_fields = ["apellidos", "fecha_registro"]
+
+    @action(detail=False, methods=["get"], url_path="buscar")
+    def buscar(self, request):
+        """Autocompletado: nombres, apellidos o DNI; máximo diez coincidencias."""
+        query = request.query_params.get("q", "").strip()
+        if len(query) < 2:
+            return Response({"results": [], "has_more": False})
+        if len(query) > 100:
+            return Response({"error": "La búsqueda admite hasta 100 caracteres."}, status=400)
+        normalized = "".join(char for char in unicodedata.normalize("NFD", query.casefold())
+                             if not unicodedata.combining(char))
+        terms = re.findall(r"[^\W_]+", normalized, flags=re.UNICODE)
+        if not terms:
+            return Response({"results": [], "has_more": False})
+        accents = {"a": "[aáàâä]", "e": "[eéèêë]", "i": "[iíìîï]",
+                   "o": "[oóòôö]", "u": "[uúùûü]", "n": "[nñ]"}
+        patients = self.get_queryset()
+        # Cada palabra debe coincidir, sin importar el orden ni los acentos.
+        # Se escapa cada carácter: el usuario no puede introducir una regex.
+        for term in terms:
+            pattern = "".join(accents.get(char, re.escape(char)) for char in term)
+            patients = patients.filter(Q(nombres__iregex=pattern) | Q(apellidos__iregex=pattern)
+                                       | Q(dni__icontains=term))
+        found = list(patients.order_by("apellidos", "nombres", "pk")[:11])
+        return Response({"results": [{"id": patient.pk, "nombre_completo": patient.nombre_completo,
+                                       "dni": patient.dni, "edad": patient.edad} for patient in found[:10]],
+                         "has_more": len(found) > 10})
 
     def destroy(self, request, *args, **kwargs):
         patient = self.get_object()

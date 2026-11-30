@@ -183,3 +183,32 @@ class ClinicalRegressionTests(APITestCase):
         self.assertNotIn('access-control-allow-origin', response.headers)
         response = self.client.get('/api/v1/pacientes/', HTTP_ORIGIN='http://localhost:5173')
         self.assertEqual(response.headers['access-control-allow-origin'], 'http://localhost:5173')
+
+    def test_patient_lookup_matches_name_surname_and_document(self):
+        patient = Paciente.objects.create(dni='48102938', nombres='Lucía Valeria', apellidos='Pacheco Núñez',
+            fecha_nacimiento='1992-01-30', telefono='999999999')
+        for query in ('Lucia', 'Pacheco', 'pacheco lucia', 'Lucía Pacheco', 'nunez', '481029', 'Lucia 48102938'):
+            with self.subTest(query=query):
+                response = self.client.get('/api/v1/pacientes/buscar/', {'q': query})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual([item['id'] for item in response.data['results']], [patient.pk])
+                self.assertEqual(set(response.data['results'][0]), {'id', 'nombre_completo', 'dni', 'edad'})
+
+    def test_patient_lookup_bounds_results_and_handles_no_matches(self):
+        for index in range(12):
+            Paciente.objects.create(dni=f'90000{index:03}', nombres='Coincidencia', apellidos=f'Prueba {index:02}',
+                                    fecha_nacimiento='1990-01-01', telefono='999999999')
+        response = self.client.get('/api/v1/pacientes/buscar/', {'q': 'Coincidencia'})
+        self.assertEqual(len(response.data['results']), 10)
+        self.assertTrue(response.data['has_more'])
+        for query in ('', 'a', 'nadieconestenombre', '.*'):
+            with self.subTest(query=query):
+                response = self.client.get('/api/v1/pacientes/buscar/', {'q': query})
+                self.assertEqual(response.data, {'results': [], 'has_more': False})
+        self.assertEqual(self.client.get('/api/v1/pacientes/buscar/', {'q': 'a' * 101}).status_code, 400)
+
+    def test_patient_lookup_requires_clinical_permissions(self):
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get('/api/v1/pacientes/buscar/', {'q': 'Prueba'}).status_code, 403)
+        self.client.force_authenticate(self.pharmacy)
+        self.assertEqual(self.client.get('/api/v1/pacientes/buscar/', {'q': 'Prueba'}).status_code, 403)
