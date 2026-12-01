@@ -1,0 +1,7 @@
+{
+  "sha256": "378c917f1828e26de9984913950c009bdaf53eafba5a23e36504cd3ae0fe72d9",
+  "tests": "90 passed, 1 external simulation skipped",
+  "source": "da0a733d90222c6b34305a2da94313197c2b28e6",
+  "archive": "medisync-portal-release.tar.gz",
+  "apply_script": "deploy/apply_portal_release.py"
+}
