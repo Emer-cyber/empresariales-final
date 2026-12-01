@@ -159,9 +159,18 @@ export const api = {
   },
 
   crearMedicamento: async (medicamentoData) => {
-    const response = await apiClient.post('/medicamentos/', medicamentoData);
+    const response = await apiClient.post('/medicamentos/', medicamentoData, medicamentoData instanceof FormData ? { headers: { 'Content-Type': undefined } } : {});
     return response.data;
   },
+  editarMedicamento: async (id, payload) => {
+    const { data } = await apiClient.patch(`/medicamentos/${id}/`, payload, payload instanceof FormData ? { headers: { 'Content-Type': undefined } } : {});
+    return data;
+  },
+  profesionalesPublicos: async () => (await apiClient.get('/publico/profesionales/')).data,
+  turnosPublicos: async (medico, fecha, signal) => (await apiClient.get('/publico/turnos/', { params: { medico, fecha }, signal })).data,
+  solicitarCita: async (payload) => (await apiClient.post('/publico/solicitudes/', payload)).data,
+  solicitudesWeb: async (page = 1, estado = 'PENDIENTE') => (await apiClient.get('/solicitudes-web/', { params: { page, estado } })).data,
+  resolverSolicitud: async (id, accion) => (await apiClient.post(`/solicitudes-web/${id}/resolver/`, { accion })).data,
 
   getUsuarios: async (filters = {}) => {
     const { data } = await apiClient.get('/usuarios/', { params: filters });

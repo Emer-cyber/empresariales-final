@@ -3,6 +3,12 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from datetime import date
+import uuid
+
+
+def medicamento_image_path(instance, filename):
+    extension = filename.rsplit('.', 1)[-1].lower()
+    return f"medicamentos/{uuid.uuid4().hex}.{extension}"
 
 
 class Especialidad(models.Model):
@@ -214,6 +220,30 @@ class CitaMedica(models.Model):
         return f"Cita #{self.id} | {self.fecha} {self.hora} | {self.paciente.nombre_completo} con {self.medico.nombre_completo}"
 
 
+class SolicitudCita(models.Model):
+    clave = models.UUIDField(unique=True)
+    medico = models.ForeignKey(PerfilMedico, on_delete=models.PROTECT, related_name='solicitudes_web')
+    fecha = models.DateField()
+    hora = models.TimeField()
+    dni = models.CharField(max_length=8)
+    nombres = models.CharField(max_length=100)
+    apellidos = models.CharField(max_length=100)
+    fecha_nacimiento = models.DateField()
+    genero = models.CharField(max_length=1, choices=Paciente.GENERO_CHOICES, default='O')
+    telefono = models.CharField(max_length=9)
+    motivo = models.CharField(max_length=1000)
+    estado = models.CharField(max_length=10, default='PENDIENTE', choices=[('PENDIENTE', 'Pendiente'), ('ACEPTADA', 'Aceptada'), ('RECHAZADA', 'Rechazada')])
+    creada = models.DateTimeField(auto_now_add=True)
+    resuelta = models.DateTimeField(null=True, blank=True)
+    resuelta_por = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL)
+    cita = models.OneToOneField(CitaMedica, null=True, blank=True, on_delete=models.SET_NULL, related_name='solicitud_web')
+
+    class Meta:
+        ordering = ['-creada']
+        constraints = [models.UniqueConstraint(fields=['medico', 'fecha', 'hora'], condition=models.Q(estado='PENDIENTE'), name='unique_pending_web_slot')]
+        indexes = [models.Index(fields=['estado', 'fecha'])]
+
+
 class ConsultaHistorial(models.Model):
     """
     Registro clínico generado durante la atención médica de la cita.
@@ -249,6 +279,7 @@ class Medicamento(models.Model):
     presentacion = models.CharField(max_length=100, verbose_name="Presentación (ej. Tabletas 500mg)")
     laboratorio = models.CharField(max_length=100, blank=True, verbose_name="Laboratorio Farmacéutico")
     stock_disponible = models.PositiveIntegerField(default=100, verbose_name="Stock Disponible")
+    imagen = models.ImageField(upload_to=medicamento_image_path, blank=True, null=True)
 
     class Meta:
         verbose_name = "Medicamento"

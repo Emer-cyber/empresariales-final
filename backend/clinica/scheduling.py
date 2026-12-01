@@ -4,10 +4,10 @@ from datetime import datetime, timedelta
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-from .models import CitaMedica
+from .models import CitaMedica, SolicitudCita
 
 
-def appointment_error(medico, fecha, hora, exclude_id=None, occupied_hours=None):
+def appointment_error(medico, fecha, hora, exclude_id=None, occupied_hours=None, exclude_request_id=None):
     now = timezone.localtime()
     start = datetime.combine(fecha, hora)
     duration = medico.duracion_cita_minutos
@@ -31,7 +31,10 @@ def appointment_error(medico, fecha, hora, exclude_id=None, occupied_hours=None)
         occupied = CitaMedica.objects.filter(medico=medico, fecha=fecha).exclude(estado="CANCELADA")
         if exclude_id:
             occupied = occupied.exclude(pk=exclude_id)
-        occupied_hours = occupied.values_list("hora", flat=True)
+        pending = SolicitudCita.objects.filter(medico=medico, fecha=fecha, estado='PENDIENTE')
+        if exclude_request_id:
+            pending = pending.exclude(pk=exclude_request_id)
+        occupied_hours = list(occupied.values_list("hora", flat=True)) + list(pending.values_list('hora', flat=True))
     for existing_hour in occupied_hours:
         existing_start = datetime.combine(fecha, existing_hour)
         if start < existing_start + timedelta(minutes=duration) and end > existing_start:

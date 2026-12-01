@@ -8,6 +8,7 @@ backend/venv/
 backend/.env
 backend/static/
 backend/staticfiles/
+backend/media/
 deploy/production.json
 *.tar.gz
 entregables/Accesos_*

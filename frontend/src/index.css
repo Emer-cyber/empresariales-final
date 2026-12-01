@@ -1,5 +1,23 @@
 @import "tailwindcss";
 
+.public-shell { min-height: 100dvh; background: #f7faf9; }
+.public-header { max-width: 1200px; margin: auto; padding: 24px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid #dce7e2; }
+.public-intro { display: grid; grid-template-columns: 1.3fr 0.7fr; align-items: center; gap: 40px; }
+.public-intro-photo { width: 100%; height: 245px; object-fit: cover; object-position: center 35%; border-radius: 24px 24px 72px 24px; }
+.public-panel { padding: 24px; background: white; border: 1px solid #dce5e3; border-radius: 20px; box-shadow: 0 2px 5px #10231c04; }
+.medicine-card { overflow: hidden; background: white; border: 1px solid #dce5e3; border-radius: 20px; transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease; }
+.medicine-image { flex-shrink: 0; width: 68px; height: 68px; overflow: hidden; border-radius: 12px; background: #f0f7f4; color: #087f63; }
+.medicine-image-large { width: 100%; height: 180px; border-radius: 0; border-bottom: 1px solid #e5ede9; }
+.medicine-image img { width: 100%; height: 100%; object-fit: contain; padding: 12px; transition: transform 220ms ease; }
+.medicine-fallback { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; background: radial-gradient(ellipse at 50% 70%, #dbefe5, #f2f8f5 75%); }
+.medicine-image-large .medicine-fallback svg { padding: 12px; width: 84px; height: 84px; border: 1px solid #c8e4d6; border-radius: 24px; background: #ffffffa8; }
+.request-count { display: inline-flex; align-items: center; justify-content: center; min-width: 21px; height: 21px; padding: 0 5px; border-radius: 20px; background: #06674f; color: white; font-size: 11px; }
+.request-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; margin-bottom: 24px; background: #e9f7ef; color: #06513f; border: 1px solid #bce3cd; border-radius: 14px; font-size: 14px; }
+.page-enter { animation: page-enter 220ms ease-out both; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .medicine-card:hover { transform: translateY(-3px); border-color: #9acbb5; box-shadow: 0 10px 26px #163d2810; } .medicine-card:hover .medicine-image img { transform: scale(1.03); } }
+@media (max-width: 639px) { .public-intro { grid-template-columns: 1fr; gap: 22px; } .public-intro-photo { height: 170px; } .public-panel { padding: 20px; } .public-header .brand-subtitle { display: none; } .public-header .btn { max-width: 155px; padding: 8px; font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { .page-enter { animation: none; } .medicine-card, .medicine-image img { transition: none; } }
+
 @theme {
   --font-sans: "Plus Jakarta Sans", "Segoe UI", sans-serif;
   --color-emerald-600: #087f63;
@@ -84,4 +102,9 @@
   .responsive-table td { display: block; padding: 7px 20px; max-width: none; white-space: normal; text-align: left; }
   .responsive-table td::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #64748b; margin-bottom: 4px; }
   .responsive-table td:last-child > div { justify-content: flex-start; flex-wrap: wrap; }
+}
+@media (min-width: 1024px) and (max-width: 1399px) {
+  .app-header-inner { justify-content: space-between; }
+  .app-nav { order: 3; width: 100%; justify-content: center; padding-bottom: 8px; }
+  .account-actions { margin-left: auto; }
 }

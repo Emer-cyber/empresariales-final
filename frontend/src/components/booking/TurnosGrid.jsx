@@ -26,6 +26,10 @@ export const TurnosGrid = ({
 
         {/* Selector de Fecha */}
         <div className="flex items-center gap-2">
+          <button type="button" className="text-xs font-semibold text-emerald-800 underline underline-offset-4" onClick={() => {
+            const next = new Date(`${localDate()}T12:00:00Z`); next.setUTCDate(next.getUTCDate() + 1);
+            onChangeFecha(next.toISOString().slice(0, 10));
+          }}>Mañana</button>
           <Calendar size={18} className="text-slate-500" />
           <input
             type="date"

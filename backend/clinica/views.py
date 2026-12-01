@@ -26,6 +26,7 @@ from .models import (
     Medicamento,
     RecetaMedica,
     DetalleReceta,
+    SolicitudCita,
 )
 from .serializers import (
     EspecialidadSerializer,
@@ -104,7 +105,7 @@ class PerfilMedicoViewSet(ClinicalModelViewSet):
             fecha=fecha_consulta
         ).exclude(estado="CANCELADA").values_list("hora", flat=True)
 
-        occupied_hours = list(citas_ocupadas)
+        occupied_hours = list(citas_ocupadas) + list(SolicitudCita.objects.filter(medico=medico, fecha=fecha_consulta, estado='PENDIENTE').values_list('hora', flat=True))
 
         # Generar bloques según horario del médico
         turnos = []
@@ -369,6 +370,21 @@ class MedicamentoViewSet(ClinicalModelViewSet):
     filterset_fields = ["laboratorio"]
     search_fields = ["codigo", "nombre_generico", "nombre_comercial", "presentacion"]
     ordering_fields = ["nombre_generico", "stock_disponible"]
+
+    @action(detail=True, methods=['get'])
+    def imagen(self, request, pk=None):
+        from django.http import FileResponse, Http404
+        import mimetypes
+        item = self.get_object()
+        if not item.imagen:
+            raise Http404
+        try:
+            response = FileResponse(item.imagen.open('rb'), content_type=mimetypes.guess_type(item.imagen.name)[0])
+        except FileNotFoundError:
+            raise Http404
+        response['Cache-Control'] = 'private, no-cache'
+        response['X-Content-Type-Options'] = 'nosniff'
+        return response
 
 
 class RecetaMedicaViewSet(viewsets.ReadOnlyModelViewSet):

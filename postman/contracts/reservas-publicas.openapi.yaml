@@ -1,0 +1,77 @@
+openapi: 3.0.3
+info:
+  title: MediSync - Reservas públicas e imágenes
+  version: 1.0.0
+servers:
+  - url: /api/v1
+paths:
+  /publico/profesionales/:
+    get:
+      summary: Profesionales activos, especialidades y horarios; sin usuarios ni datos clínicos
+      responses:
+        '200': {description: Lista pública de profesionales}
+  /publico/turnos/:
+    get:
+      parameters:
+        - {in: query, name: medico, required: true, schema: {type: integer}}
+        - {in: query, name: fecha, required: true, schema: {type: string, format: date}}
+      responses:
+        '200': {description: Horas y disponibilidad; incluye citas y solicitudes pendientes}
+        '400': {description: Fecha o profesional inválido}
+  /publico/solicitudes/:
+    post:
+      summary: Solicitar sin cuenta; requiere cookie y cabecera CSRF. Límite 5/h y 15/día por IP.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [clave, medico, fecha, hora, dni, nombres, apellidos, fecha_nacimiento, genero, telefono, motivo, consentimiento]
+              properties:
+                clave: {type: string, format: uuid, description: Clave idempotente del formulario}
+                medico: {type: integer}
+                fecha: {type: string, format: date}
+                hora: {type: string}
+                dni: {type: string, pattern: '^[0-9]{8}$'}
+                nombres: {type: string, maxLength: 100}
+                apellidos: {type: string, maxLength: 100}
+                fecha_nacimiento: {type: string, format: date}
+                genero: {type: string, enum: [M, F, O]}
+                telefono: {type: string, pattern: '^9[0-9]{8}$'}
+                motivo: {type: string, maxLength: 1000}
+                consentimiento: {type: boolean, enum: [true]}
+      responses:
+        '201': {description: Código de solicitud y mensaje genérico. No contiene datos del paciente ni confirma identidad. Reintentos con igual clave no duplican.}
+        '400': {description: Datos inválidos o turno ya no disponible. No se crea ni modifica un paciente.}
+        '403': {description: CSRF inválido}
+        '429': {description: Límite de solicitudes alcanzado}
+  /solicitudes-web/:
+    get:
+      summary: Bandeja paginada exclusiva para administración y recepción
+      responses:
+        '200': {description: results, count, pendientes; filtro estado y page}
+        '403': {description: Rol no autorizado}
+  /solicitudes-web/{id}/resolver/:
+    post:
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer}}
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accion]
+              properties:
+                accion: {type: string, enum: [aceptar, rechazar]}
+      responses:
+        '200': {description: Aceptar convierte atómicamente en cita confirmada, reusa DNI sin sobrescribir ficha; rechazar libera el horario.}
+        '400': {description: Solicitud ya resuelta, vencida o turno ocupado}
+        '403': {description: Rol no autorizado}
+  /medicamentos/{id}/imagen/:
+    get:
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer}}
+      responses:
+        '200': {description: Imagen privada PNG/JPEG/WebP; cargada por multipart en POST/PATCH medicamentos. Campo imagen opcional y anulable; máximo 3 MB y 16 megapíxeles.}
+        '404': {description: Sin imagen; el cliente presenta icono por defecto}

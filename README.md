@@ -269,3 +269,16 @@ El informe documenta 74 pruebas correctas con la simulación HTTP activa y disti
 la demostración académica de las validaciones pendientes para uso institucional.
 Con el acceso actual a Codart, nacimiento y dirección requieren ingreso manual;
 el proveedor no entrega grupo sanguíneo y las fichas nuevas usan «No informado».
+
+## Solicitudes desde casa e imágenes de Farmacia
+
+- Página del paciente: [solicitar cita sin cuenta](https://emerson.alwaysdata.net/medisync/#reservar). También se accede desde el login.
+- El paciente elige especialidad, profesional y turno, e ingresa DNI, nombres, apellidos, nacimiento, género, celular y motivo. La solicitud no consulta Codart ni expone fichas existentes.
+- Las solicitudes pendientes apartan el turno y aparecen en **Solicitudes**, únicamente para Administración y Recepción. El contador, el aviso y la bandeja se actualizan cada 30 segundos mientras el sistema está abierto.
+- Recepción verifica identidad y contacto antes de confirmar. Al aceptar se crea la cita confirmada; si ya existe el DNI se conserva la ficha sin sobrescribirla. Rechazar libera el turno. Los reintentos del mismo formulario no generan duplicados.
+- En Farmacia, Administración y Farmacia pueden cargar, reemplazar o quitar una foto al crear o editar un medicamento. Es opcional: sin foto o si falla la carga aparece un icono. Se aceptan JPG, PNG y WebP hasta 3 MB y 16 megapíxeles. Las imágenes se sirven con los permisos del catálogo.
+- El catálogo permite tarjetas y lista, con transiciones discretas y respeto a `prefers-reduced-motion`. Las vistas se cargan por separado para reducir la descarga inicial del portal.
+
+Contrato: `postman/contracts/reservas-publicas.openapi.yaml`. Las 17 pruebas de `clinica.test_public_booking` cubren privacidad, CSRF, límites, horarios, conversión en cita, rechazo, permisos, paginación e imágenes.
+
+En Alwaysdata se configura `MEDISYNC_MEDIA_ROOT=/home/emerson/var/medisync/media`, fuera del código publicado. Las migraciones `0004` y `0005` añaden imágenes opcionales y solicitudes sin reemplazar los registros existentes. El informe y las diapositivas conservan su versión anterior a esta ampliación.

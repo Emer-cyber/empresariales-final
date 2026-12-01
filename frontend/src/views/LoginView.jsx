@@ -43,7 +43,7 @@ export function LoginView({ onLogin, initialError }) {
           <button type="button" onClick={() => setVisible(!visible)} aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'} className="absolute inset-y-0 right-3 text-slate-500">{visible ? <EyeSlash size={20} /> : <Eye size={20} />}</button>
         </div></div>
         <button type="submit" disabled={busy} className="btn btn-primary w-full justify-between">{busy ? 'Validando acceso…' : 'Ingresar al sistema'}<ArrowRight size={19} /></button>
-      </form><p className="mt-7 text-xs text-slate-500 leading-relaxed">El acceso a la información depende de los permisos asignados a tu cuenta.</p>
+      </form><div className="mt-7 border-t border-slate-200 pt-5"><p className="text-sm text-slate-600 mb-3">¿Necesitas una cita médica?</p><a href="#reservar" className="btn btn-secondary w-full"><CalendarCheck size={19} />Solicitar cita sin iniciar sesión</a></div><p className="mt-7 text-xs text-slate-500 leading-relaxed">El acceso a la información depende de los permisos asignados a tu cuenta.</p>
     </div></section>
   </main>;
 }

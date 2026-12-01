@@ -93,6 +93,36 @@ class PacienteSerializer(serializers.ModelSerializer):
 
 
 class MedicamentoSerializer(serializers.ModelSerializer):
+    imagen = serializers.ImageField(required=False, allow_null=True, write_only=True)
+    imagen_url = serializers.SerializerMethodField()
+
+    def get_imagen_url(self, obj):
+        if not obj.imagen:
+            return None
+        from django.urls import reverse
+        url = reverse('medicamento-imagen', args=[obj.pk])
+        request = self.context.get('request')
+        return request.build_absolute_uri(url) if request else url
+
+    def validate_imagen(self, value):
+        if value is None:
+            return value
+        if value.size > 3 * 1024 * 1024:
+            raise serializers.ValidationError('La imagen debe pesar como máximo 3 MB.')
+        image = value.image
+        if image.format not in ('JPEG', 'PNG', 'WEBP') or image.width * image.height > 16_000_000:
+            raise serializers.ValidationError('Use JPG, PNG o WebP de hasta 16 megapíxeles.')
+        # Canonical extension and content type; never serve SVG or arbitrary files.
+        value.name = 'imagen.' + {'JPEG': 'jpg', 'PNG': 'png', 'WEBP': 'webp'}[image.format]
+        return value
+
+    def update(self, instance, validated_data):
+        old = instance.imagen if 'imagen' in validated_data else None
+        updated = super().update(instance, validated_data)
+        if old and old.name != updated.imagen.name:
+            transaction.on_commit(lambda: old.storage.delete(old.name))
+        return updated
+
     class Meta:
         model = Medicamento
         fields = [
@@ -103,6 +133,8 @@ class MedicamentoSerializer(serializers.ModelSerializer):
             "presentacion",
             "laboratorio",
             "stock_disponible",
+            "imagen",
+            "imagen_url",
         ]
 
 
