@@ -1,6 +1,8 @@
 """Solicitudes anónimas separadas de la ficha clínica hasta verificar en recepción."""
 from datetime import timedelta, datetime
 from django.db import transaction, IntegrityError, OperationalError
+from django.core.cache import cache
+from django.utils.crypto import salted_hmac
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.decorators import method_decorator
@@ -14,6 +16,7 @@ from rest_framework.pagination import PageNumberPagination
 from .models import PerfilMedico, Paciente, CitaMedica, SolicitudCita
 from .permissions import user_role
 from .scheduling import appointment_error
+from .dni_lookup import lookup_dni, DniLookupError
 
 
 class PublicReadThrottle(SimpleRateThrottle):
@@ -32,6 +35,46 @@ class PublicWriteThrottle(PublicReadThrottle):
 class PublicDailyThrottle(PublicReadThrottle):
     scope = 'public_daily'
     rate = '15/day'
+
+
+class PublicDniThrottle(PublicReadThrottle):
+    scope = 'public_dni'
+    rate = '5/min'
+
+
+class PublicDniDailyThrottle(PublicReadThrottle):
+    scope = 'public_dni_daily'
+    rate = '30/day'
+
+
+@method_decorator(csrf_protect, name='dispatch')
+class PublicDniLookup(APIView):
+    permission_classes = [AllowAny]
+    throttle_classes = [PublicDniThrottle, PublicDniDailyThrottle]
+
+    def post(self, request):
+        dni = request.data.get('dni')
+        if not isinstance(dni, str) or len(dni) != 8 or not dni.isascii() or not dni.isdigit():
+            return Response({'error': 'Ingrese un DNI de 8 dígitos.'}, status=400)
+        # Always query local data, even when the external result is cached.
+        patient = Paciente.objects.filter(dni=dni).only('nombres', 'apellidos').first()
+        if patient:
+            identity = {'nombres': patient.nombres, 'apellidos': patient.apellidos}
+        else:
+            key = 'public-dni:' + salted_hmac('public-dni', dni).hexdigest()
+            identity = cache.get(key)
+            if identity is None:
+                try:
+                    result = lookup_dni(dni)
+                except DniLookupError as error:
+                    return Response({'error': 'No se pudo completar la consulta. Puedes ingresar tus datos manualmente.'}, status=404 if error.status_code == 404 else 503)
+                identity = {field: result[field] for field in ('nombres', 'apellidos')}
+                cache.set(key, identity, 3600)
+        # Public identity projection: never expose membership, clinical fields,
+        # contact details, date of birth, identifiers or the provider response.
+        response = Response({'dni': dni, **{field: identity[field].strip().upper() for field in ('nombres', 'apellidos')}})
+        response['Cache-Control'] = 'no-store'
+        return response
 
 
 class ReceptionPermission(BasePermission):

@@ -273,7 +273,7 @@ el proveedor no entrega grupo sanguíneo y las fichas nuevas usan «No informado
 ## Solicitudes desde casa e imágenes de Farmacia
 
 - Página del paciente: [solicitar cita sin cuenta](https://emerson.alwaysdata.net/medisync/#reservar). También se accede desde el login.
-- El paciente elige especialidad, profesional y turno, e ingresa DNI, nombres, apellidos, nacimiento, género, celular y motivo. La solicitud no consulta Codart ni expone fichas existentes.
+- El paciente elige especialidad, profesional y turno, e ingresa DNI, nombres, apellidos, nacimiento, género, celular y motivo. Al completar los 8 dígitos se buscan primero los nombres y apellidos en la base local; solo si no existen se consulta Codart desde Django. La respuesta pública no muestra el origen ni expone nacimiento, contactos, identificadores de paciente o datos clínicos. Una caché externa de una hora se revisa siempre después de la base local; hay CSRF y límites por IP.
 - Las solicitudes pendientes apartan el turno y aparecen en **Solicitudes**, únicamente para Administración y Recepción. El contador, el aviso y la bandeja se actualizan cada 30 segundos mientras el sistema está abierto.
 - Recepción verifica identidad y contacto antes de confirmar. Al aceptar se crea la cita confirmada; si ya existe el DNI se conserva la ficha sin sobrescribirla. Rechazar libera el turno. Los reintentos del mismo formulario no generan duplicados.
 - En Farmacia, Administración y Farmacia pueden cargar, reemplazar o quitar una foto al crear o editar un medicamento. Es opcional: sin foto o si falla la carga aparece un icono. Se aceptan JPG, PNG y WebP hasta 3 MB y 16 megapíxeles. Las imágenes se sirven con los permisos del catálogo.

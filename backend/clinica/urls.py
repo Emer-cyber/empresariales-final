@@ -2,7 +2,7 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from .auth_views import SessionView, LoginView, LogoutView
 from .user_management import AdminUserViewSet
-from .public_booking import PublicProfessionals, PublicSlots, PublicRequest, ReceptionInbox, ResolveRequest
+from .public_booking import PublicProfessionals, PublicSlots, PublicRequest, ReceptionInbox, ResolveRequest, PublicDniLookup
 from .views import (
     EspecialidadViewSet,
     PerfilMedicoViewSet,
@@ -23,6 +23,7 @@ router.register(r"recetas", RecetaMedicaViewSet, basename="receta")
 router.register(r"usuarios", AdminUserViewSet, basename="usuario")
 
 urlpatterns = [
+    path('publico/consultar-dni/', PublicDniLookup.as_view()),
     path('publico/profesionales/', PublicProfessionals.as_view()),
     path('publico/turnos/', PublicSlots.as_view()),
     path('publico/solicitudes/', PublicRequest.as_view()),

@@ -167,6 +167,7 @@ export const api = {
     return data;
   },
   profesionalesPublicos: async () => (await apiClient.get('/publico/profesionales/')).data,
+  consultarDniPublico: async (dni, signal) => (await apiClient.post('/publico/consultar-dni/', { dni }, { signal })).data,
   turnosPublicos: async (medico, fecha, signal) => (await apiClient.get('/publico/turnos/', { params: { medico, fecha }, signal })).data,
   solicitarCita: async (payload) => (await apiClient.post('/publico/solicitudes/', payload)).data,
   solicitudesWeb: async (page = 1, estado = 'PENDIENTE') => (await apiClient.get('/solicitudes-web/', { params: { page, estado } })).data,

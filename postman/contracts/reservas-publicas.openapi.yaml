@@ -5,6 +5,26 @@ info:
 servers:
   - url: /api/v1
 paths:
+  /publico/consultar-dni/:
+    post:
+      summary: Completar identidad por DNI. Siempre consulta primero Paciente; si no existe usa Codart. Solo devuelve DNI, nombres y apellidos, sin indicar origen.
+      description: Requiere CSRF. Límites nominales 5/minuto y 30/día por IP. Caché de respuestas externas durante una hora, comprobada después de la base local.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [dni]
+              properties:
+                dni: {type: string, pattern: '^[0-9]{8}$'}
+      responses:
+        '200': {description: Únicamente dni, nombres y apellidos; sin identificador de paciente ni datos de su ficha.}
+        '400': {description: DNI inválido}
+        '403': {description: CSRF inválido}
+        '404': {description: Sin coincidencias; se permite completar manualmente}
+        '503': {description: Consulta no disponible; se permite completar manualmente}
+        '429': {description: Límite alcanzado}
   /publico/profesionales/:
     get:
       summary: Profesionales activos, especialidades y horarios; sin usuarios ni datos clínicos
