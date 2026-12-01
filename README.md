@@ -256,16 +256,16 @@ la reserva anterior permanece intacta.
 
 ## Material de sustentación
 
-Actualizado el 30 de noviembre de 2026 con gestión de usuarios, consulta de DNI,
+Actualizado el 1 de diciembre de 2026 con portal de solicitudes, avisos a recepción, fotografías opcionales, gestión de usuarios, consulta pública e interna de DNI,
 historial desplegable, mejoras visuales y publicación en Alwaysdata.
 
-- [Informe técnico en PDF](entregables/Informe_Tecnico_MediSync.pdf), 26 páginas.
+- [Informe técnico en PDF](entregables/Informe_Tecnico_MediSync.pdf).
 - [Informe editable en Word](entregables/Informe_Tecnico_MediSync.docx).
 - [Presentación editable](https://chatgpt.com/space/page_24a40a6bbbc081918c8b53eacd5c7d74), diez diapositivas; descargar `.pptx` desde el visor.
-- [Guion de los cuatro expositores](ESTRUCTURA_DIAPOSITIVAS_SUSTENTACION.md), ocho minutos.
-- [Guion completo y 40 preguntas con respuestas en PDF](entregables/Guion_y_Preguntas_MediSync.pdf) y [versión editable en Word](entregables/Guion_y_Preguntas_MediSync.docx), con frases por integrante, demostración y preparación del ensayo.
+- [Guion de los cuatro expositores](ESTRUCTURA_DIAPOSITIVAS_SUSTENTACION.md), 8 minutos 30 segundos.
+- [Guion completo y 52 preguntas con respuestas en PDF](entregables/Guion_y_Preguntas_MediSync.pdf) y [versión editable en Word](entregables/Guion_y_Preguntas_MediSync.docx), con diálogos por diapositiva, versión de cinco minutos y demostración opcional. Emerson dispone de 2 minutos 45 segundos.
 
-El informe documenta 74 pruebas correctas con la simulación HTTP activa y distingue
+El informe documenta 99 pruebas correctas con la simulación HTTP activa y distingue
 la demostración académica de las validaciones pendientes para uso institucional.
 Con el acceso actual a Codart, nacimiento y dirección requieren ingreso manual;
 el proveedor no entrega grupo sanguíneo y las fichas nuevas usan «No informado».
