@@ -284,7 +284,7 @@ La página #reservar permite solicitar una cita sin iniciar sesión. El visitant
 | GET /publico/turnos/ | medico y fecha | 200, disponibilidad sin datos de otros pacientes |
 | POST /publico/solicitudes/ | UUID, médico, turno, DNI, datos y consentimiento | 201, recibo; repetir clave no duplica |
 | GET /solicitudes-web/ | Sesión ADMIN o RECEPCION; estado y page | 200, bandeja de 10 resultados por página |
-| POST /solicitudes-web/{id}/resolver/ | accion aceptar o rechazar | 200, solicitud resuelta y cita si se acepta |
+| POST /solicitudes-web/{id}/resolver/ | accion aceptar o rechazar | 200, mensaje de confirmación o rechazo |
 
 ### Verificación antes de crear la cita
 
@@ -312,7 +312,7 @@ Se exige CSRF también al visitante anónimo, con límites nominales de 5 consul
 
 ### Imágenes del catálogo en la API
 
-POST y PATCH /medicamentos/ o /medicamentos/{id}/ admiten multipart para la imagen opcional. La respuesta incorpora imagen_url; GET /medicamentos/{id}/imagen/ exige los permisos del catálogo. El campo no es una URL pública de archivos de pacientes. La validación del archivo se realiza en MedicamentoSerializer con Pillow, además del control visual en React.
+POST /medicamentos/ y PATCH /medicamentos/{id}/ admiten multipart para la imagen opcional. La respuesta incorpora imagen_url; GET /medicamentos/{id}/imagen/ exige los permisos del catálogo. El campo no es una URL pública de archivos de pacientes. La validación del archivo se realiza en MedicamentoSerializer con Pillow, además del control visual en React.
 
 ## Portal y bandeja en funcionamiento
 
